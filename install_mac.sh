@@ -15,4 +15,7 @@ else
   .venv/bin/python -m pip install -r requirements.txt
 fi
 
-echo "Done! Launch with: .venv/bin/python run_app.py"
+echo "Installing '/Applications/InteractoTutor AI.app'..."
+.venv/bin/python scripts/create_mac_app.py
+
+echo "Done! Open 'InteractoTutor AI' from Applications or Spotlight, or run: .venv/bin/python run_app.py"
