@@ -1040,7 +1040,7 @@ function renderKnockoutCharts() {
       "plotKnockoutCompare",
       [
         { name: state.lang === "es" ? "Antes (Normal)" : "Before (Intact)", x: metrics, y: [ko.before.global_efficiency, ko.before.giant_component_fraction, ko.before.avg_clustering], type: "bar", marker: { color: "#2563eb" } },
-        { name: `Sin ${ko.targets.join(", ")}`, x: metrics, y: [ko.after.global_efficiency, ko.after.giant_component_fraction, ko.after.avg_clustering], type: "bar", marker: { color: "#e11d48" } },
+        { name: state.lang === "es" ? `Sin ${ko.targets.join(", ")}` : `Without ${ko.targets.join(", ")}`, x: metrics, y: [ko.after.global_efficiency, ko.after.giant_component_fraction, ko.after.avg_clustering], type: "bar", marker: { color: "#e11d48" } },
       ],
       { ...LIGHT_PLOTLY_LAYOUT, barmode: "group", margin: { t: 22, r: 16, b: 42, l: 48 }, yaxis: { range: [0, 1.05], gridcolor: "#e2e8f0" } },
       { responsive: true, displaylogo: false }
@@ -1194,6 +1194,7 @@ function render3DViewer() {
   });
 
   viewer.zoomTo();
+  viewer.zoom(1.5);
   viewer.render();
   state.viewer3d = viewer;
 }
