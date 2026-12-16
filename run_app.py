@@ -13,7 +13,7 @@ import uvicorn
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run ProtNexus AI platform.")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8042)
+    parser.add_argument("--port", type=int, default=8045)
     parser.add_argument("--no-browser", action="store_true", help="Do not open browser automatically.")
     args = parser.parse_args()
 

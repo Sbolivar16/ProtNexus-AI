@@ -89,7 +89,7 @@ def create_mac_app(icns_path: Path) -> None:
 set -euo pipefail
 
 APP_DIR="{ROOT}"
-PORT="8042"
+PORT="8045"
 URL="http://127.0.0.1:${{PORT}}"
 LOG_DIR="${{HOME}}/Library/Logs"
 LOG_FILE="${{LOG_DIR}}/ProtNexusAI.log"
@@ -101,7 +101,7 @@ if [ ! -x "$UVICORN_BIN" ]; then
   exit 1
 fi
 
-if /usr/bin/curl -fsS --max-time 1 "${{URL}}/api/health" >/dev/null 2>&1; then
+if /usr/bin/curl -fsS --max-time 1 "${{URL}}/api/health" 2>/dev/null | grep -q "ProtNexus AI"; then
   open "$URL"
   exit 0
 fi
@@ -112,7 +112,7 @@ cd "$APP_DIR"
 nohup "$UVICORN_BIN" app.main:app --host 127.0.0.1 --port "$PORT" >"$LOG_FILE" 2>&1 &
 
 for _ in $(seq 1 40); do
-  if /usr/bin/curl -fsS --max-time 1 "${{URL}}/api/health" >/dev/null 2>&1; then
+  if /usr/bin/curl -fsS --max-time 1 "${{URL}}/api/health" 2>/dev/null | grep -q "ProtNexus AI"; then
     open "$URL"
     exit 0
   fi
