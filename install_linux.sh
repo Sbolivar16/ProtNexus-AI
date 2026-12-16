@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-echo "=== Installing InteractoTutor AI (Linux) ==="
+echo "=== Installing ProtNexus AI (Linux) ==="
 if command -v uv >/dev/null 2>&1; then
   uv venv --python 3.11 .venv 2>/dev/null || uv venv .venv
   uv pip install --python .venv/bin/python -r requirements.txt
@@ -15,4 +15,7 @@ else
   .venv/bin/python -m pip install -r requirements.txt
 fi
 
-echo "Done! Launch with: .venv/bin/python run_app.py"
+echo "Installing Linux desktop launcher..."
+.venv/bin/python scripts/create_linux_desktop.py
+
+echo "Done! Open 'ProtNexus AI' from your application menu or run: .venv/bin/python run_app.py"

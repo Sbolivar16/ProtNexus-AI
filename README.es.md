@@ -1,65 +1,49 @@
-# InteractoTutor AI
+# ProtNexus AI
 
-**Plataforma Bilingüe (Español / Inglés) de Análisis Interactivo de Interacciones Proteína-Proteína (PIP / PPI) e Interfaces Estructurales 3D con Tutor IA en Tiempo Real**
+**Estudio Bilingüe (Español / Inglés) estilo Cytoscape para Interacciones Proteína-Proteína (PIP / PPI) y Encaje Estructural 3D con Tutor IA en Tiempo Real — Diseñado para Cualquier Persona, desde Principiantes sin Experiencia hasta Investigadores**
 
 [🇬🇧 Read documentation in English](README.md)
 
 ---
 
-## ¿Por qué InteractoTutor AI?
+## ¿Por qué ProtNexus AI?
 
-Las herramientas computacionales de interacción proteína-proteína (**PIP / PPI**) como STRING, Cytoscape o los analizadores de interfaces PDB son fundamentales en biología computacional, pero interpretar redes densas, métricas de centralidad (*Degree*, *Betweenness*, *Modularidad*), gráficos de enriquecimiento (*FDR*) y contactos atómicos 3D suele ser difícil al aprender o al diseñar análisis propios.
+Las herramientas de interacción proteína-proteína (**PIP / PPI**) como Cytoscape, STRING o los analizadores de interfaces PDB son muy útiles, pero intimidantes si no tienes formación previa en bioinformática.
 
-**InteractoTutor AI** resuelve este problema integrando en un solo espacio de trabajo:
-- **Análisis Interactivo de Redes PPI** (`Cytoscape.js` + `NetworkX` + conectores en vivo a **STRING DB** y **UniProt** + carga de archivos propios CSV/TSV/SIF).
-- **Topología y Simulador de Knockout In Silico** (dispersión *Hubs vs. Bottlenecks*, distribución de grado *scale-free*, detección de comunidades, ruta más corta y simulación de fragilidad al eliminar proteínas).
-- **Enriquecimiento Funcional (GO / KEGG / Reactome)** con Dotplot interactivo.
-- **Analizador de Interfaces Estructurales Proteína-Proteína 3D** (`3Dmol.js` + motor atómico en NumPy que detecta **Puentes Salinos**, **Puentes de Hidrógeno**, **Apilamiento π**, **Contactos Hidrofóbicos**, **Mapa de Contactos 2D** y **Residuos Hotspot** desde códigos RCSB PDB o archivos `.pdb` propios).
-- **Tutor IA Contextual y Copiloto de Análisis en Tiempo Real**: observa en vivo el gráfico y el nodo/contacto seleccionado para explicar resultados en 3 niveles (**Estudiante**, **Intermedio**, **Investigador**), ejecutar acciones desde lenguaje natural (*"Filtra score > 0.9"*, *"Haz knockout de TP53"*) y plantear retos socráticos. Compatible con **Google Gemini**, **OpenAI**, **Ollama local** y un **Tutor Bioinformático Offline 100% gratuito sin API Key**.
-- **Interfaz 100% Bilingüe (`ES` | `EN`)** y **Exportación Científica Reproducible** (Excel `.xlsx`, Reporte `.md`, figuras PNG y **script Python `.py` reproducible**).
-
----
-
-## Arquitectura de la Plataforma
-
-```mermaid
-flowchart TD
-    A["Entrada: Lista de genes / CSV-TSV-SIF / Codigo PDB / Tutoriales Guiados"] --> B["Conectores Bioinformaticos + Cache SQLite (STRING, UniProt, RCSB PDB)"]
-    B --> C["Motor Python (Topologia NetworkX, Knockout, Interfaz 3D NumPy)"]
-    C --> D["Interfaz Interactiva 3 Paneles (Cytoscape.js, Plotly.js, 3Dmol.js, ES/EN)"]
-    D --> E["Snapshot de Contexto Vivo (Pestana, Nodo/Contacto, Metricas)"]
-    E --> F["Tutor IA y Copiloto (Gemini / OpenAI / Ollama / Tutor Bioinformatico Offline)"]
-    F --> C
-```
+**ProtNexus AI** ofrece un estudio editorial luminoso y moderno **estilo Cytoscape** pensado para que cualquier persona lo entienda desde el primer minuto:
+- **Accesible sin conocimientos previos**: Guía de inicio en 3 caminos, **temas en 1 clic** (Cáncer de mama, Alzheimer, Diabetes/Insulina, Inmunoterapia), **lectura automática en lenguaje sencillo** sobre cada gráfico y **Glosario Visual sin tecnicismos**.
+- **Lienzo Interactivo estilo Cytoscape (`Cytoscape.js`)**: Mapeo visual de color por *Equipo/Módulo*, *Rol Hub/Bottleneck* o *Mapa de calor de Centralidad*; tamaño dinámico por métrica; selector de formas (*Círculo*, *Píldora Cytoscape*, *Hexágono*, *Diamante*); etiquetas de confianza en aristas; búsqueda instantánea de proteínas; *1er Vecindario*; barra flotante de Zoom/Ajuste/PNG; y **exportación directa a Cytoscape `.sif`**.
+- **Topología y Simulador Knockout In Silico (`NetworkX` + `Plotly.js`)**: Mapa de Líderes (Hubs) vs. Puentes (Bottlenecks), distribución de conexiones, ruta más corta entre 2 proteínas y simulación virtual de qué ocurre al apagar una proteína.
+- **Funciones Biológicas (GO / KEGG / Reactome)** con Dotplot interactivo, conectores en vivo a **STRING DB** y **UniProt**, y carga de tablas propias (`.csv`, `.tsv`, `.sif`).
+- **Encaje Estructural 3D (PDB) (`3Dmol.js` + NumPy)**: Detecta puentes salinos, enlaces de hidrógeno, apilamiento $\pi$ y contactos hidrofóbicos, con Mapa de Contactos 2D y ranking de puntos de anclaje (*Hotspots*).
+- **Tutor IA en Tiempo Real (`ES` | `EN`)**: Conectado en vivo a cada clic y gráfico en 3 niveles (*Principiante*, *Intermedio*, *Experto*), compatible con **Google Gemini**, **OpenAI**, **Ollama local** y un **Tutor Bioinformático Offline 100% gratis sin API Key**.
 
 ---
 
-## Instalación Rápida
+## Instalación en 1 Clic (macOS · Linux · Windows)
 
-### macOS / Linux
+### macOS (Instala `/Applications/ProtNexus AI.app` con su icono)
 ```bash
-git clone https://github.com/Sbolivar16/InteractoTutor-AI.git
-cd InteractoTutor-AI
-./install_mac.sh      # o ./install_linux.sh
-.venv/bin/python run_app.py
+git clone https://github.com/Sbolivar16/ProtNexus-AI.git
+cd ProtNexus-AI
+./install_mac.sh
+```
+Ábrelo desde **Aplicaciones**, **Launchpad** o **Spotlight** (`Cmd + Espacio` → `ProtNexus AI`).
+
+### Linux (Instala icono en el menú de aplicaciones y Escritorio `.desktop`)
+```bash
+git clone https://github.com/Sbolivar16/ProtNexus-AI.git
+cd ProtNexus-AI
+./install_linux.sh
 ```
 
-### Windows (PowerShell o doble clic en `install_windows.bat`)
+### Windows (Instala acceso directo en Escritorio y Menú Inicio con icono `.ico`)
+Haz doble clic en **`install_windows.bat`** o ejecuta en PowerShell:
 ```powershell
-git clone https://github.com/Sbolivar16/InteractoTutor-AI.git
-cd InteractoTutor-AI
+git clone https://github.com/Sbolivar16/ProtNexus-AI.git
+cd ProtNexus-AI
 .\install_windows.ps1
-.\.venv\Scripts\python.exe run_app.py
 ```
-
-La plataforma abrirá automáticamente en **`http://127.0.0.1:8042`**.
-
----
-
-## Laboratorios Guiados Incluidos (Funcionan Sin Internet)
-1. **Vía p53: Daño al ADN y Apoptosis** — Aprende a distinguir Hubs, Bottlenecks, módulos y simular un knockout de TP53.
-2. **Señalización EGFR / PI3K-AKT / MAPK en Cáncer** — Explora rutas paralelas, resistencia terapéutica y dotplots KEGG.
-3. **Checkpoints Inmunes PD-1 / PD-L1 (Red + Complejo 3D)** — Inspecciona puentes salinos, enlaces de hidrógeno, apilamiento π, mapas de contacto 2D y residuos *hotspot* junto a la red de señalización de células T.
 
 ---
 
@@ -73,4 +57,4 @@ La plataforma abrirá automáticamente en **`http://127.0.0.1:8042`**.
 
 ## Citación y Licencia
 
-Publicado bajo [Licencia MIT](LICENSE). Consulta [CITATION.cff](CITATION.cff) para los metadatos de citación académica.
+Publicado bajo [Licencia MIT](LICENSE). Consulta [CITATION.cff](CITATION.cff) para citación académica.

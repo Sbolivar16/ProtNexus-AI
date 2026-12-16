@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-Write-Host "=== Installing InteractoTutor AI (Windows) ===" -ForegroundColor Cyan
+Write-Host "=== Installing ProtNexus AI (Windows) ===" -ForegroundColor Cyan
 if (Get-Command uv -ErrorAction SilentlyContinue) {
     uv venv .venv
     uv pip install --python .venv\Scripts\python.exe -r requirements.txt
@@ -10,4 +10,8 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
     .\.venv\Scripts\python.exe -m pip install --upgrade pip
     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 }
-Write-Host "Done! Launch with: .\.venv\Scripts\python.exe run_app.py" -ForegroundColor Green
+
+Write-Host "Creating Desktop and Start Menu shortcuts..." -ForegroundColor Cyan
+.\.venv\Scripts\python.exe scripts\create_windows_shortcut.py
+
+Write-Host "Done! Open 'ProtNexus AI' from your Desktop or Start Menu." -ForegroundColor Green

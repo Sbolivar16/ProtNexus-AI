@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "interactotutor-ai"
+name = "protnexus-ai"
 version = "1.0.0"
-description = "Bilingual (ES/EN) Interactive Protein-Protein Interaction (PIP/PPI) & 3D Interface Platform with a Real-Time Context-Aware AI Tutor"
+description = "ProtNexus AI: Bilingual (ES/EN) Accessible Protein-Protein Interaction (PIP/PPI) & 3D Structural Platform with Real-Time AI Tutor"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
@@ -21,6 +21,7 @@ dependencies = [
     "scipy>=1.13.0",
     "requests>=2.32.0",
     "openpyxl>=3.1.2",
+    "pillow>=11.0.0",
     "python-multipart>=0.0.12",
     "pydantic>=2.9.0",
 ]

@@ -58,7 +58,7 @@ def fetch_string_network(
         "species": species,
         "required_score": int(max(150, min(999, round(min_score * 1000)))),
         "add_nodes": int(max(0, min(25, add_nodes))),
-        "caller_identity": "InteractoTutorAI",
+        "caller_identity": "ProtNexusAI",
     }
 
     resp = requests.post(f"{STRING_BASE}/network", data=params, timeout=timeout)
@@ -131,7 +131,7 @@ def fetch_string_enrichment(
             data={
                 "identifiers": "\r".join(cleaned),
                 "species": species,
-                "caller_identity": "InteractoTutorAI",
+                "caller_identity": "ProtNexusAI",
             },
             timeout=timeout,
         )

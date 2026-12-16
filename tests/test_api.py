@@ -21,7 +21,7 @@ def test_health_metadata_and_frontend_serving():
 
     r_index = client.get("/")
     assert r_index.status_code == 200
-    assert "InteractoTutor AI" in r_index.text
+    assert "ProtNexus AI" in r_index.text
 
 
 def test_tutorial_knockout_pdb_tutor_and_exports():
@@ -66,6 +66,7 @@ def test_tutorial_knockout_pdb_tutor_and_exports():
         ("markdown", "text/markdown"),
         ("excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         ("python", "text/x-python"),
+        ("sif", "text/plain"),
     ):
         exp = client.post(
             "/api/export",

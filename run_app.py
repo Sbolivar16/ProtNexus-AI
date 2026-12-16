@@ -11,7 +11,7 @@ import uvicorn
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run InteractoTutor AI platform.")
+    parser = argparse.ArgumentParser(description="Run ProtNexus AI platform.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8042)
     parser.add_argument("--no-browser", action="store_true", help="Do not open browser automatically.")
@@ -24,7 +24,7 @@ def main() -> None:
             webbrowser.open(url)
         threading.Thread(target=_open, daemon=True).start()
 
-    print(f"\n  InteractoTutor AI running at: {url}\n")
+    print(f"\n  ProtNexus AI running at: {url}\n")
     uvicorn.run("app.main:app", host=args.host, port=args.port, reload=False)
 
 

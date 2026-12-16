@@ -27,8 +27,8 @@ from app.tutor.ai_tutor import AITutorService
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
 app = FastAPI(
-    title="InteractoTutor AI",
-    description="Bilingual (ES/EN) Interactive Protein-Protein Interaction & 3D Structural Interface Platform with Real-Time AI Tutor",
+    title="ProtNexus AI",
+    description="Bilingual (ES/EN) Accessible Protein-Protein Interaction & 3D Structural Interface Platform with Real-Time AI Tutor",
     version="1.0.0",
 )
 
@@ -100,7 +100,7 @@ class TutorQuizRequest(BaseModel):
 
 
 class ExportRequest(BaseModel):
-    title: str = "InteractoTutor_Analysis"
+    title: str = "ProtNexus_Analysis"
     language: str = "es"
     format: str = "markdown"  # "markdown" | "excel" | "python"
     min_score: float = 0.4
@@ -115,7 +115,7 @@ class ExportRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "service": "InteractoTutor AI", "version": "1.0.0"}
+    return {"status": "ok", "service": "ProtNexus AI", "version": "1.0.0"}
 
 
 @app.get("/api/metadata")
@@ -346,7 +346,7 @@ def tutor_quiz(req: TutorQuizRequest) -> Dict[str, Any]:
 
 @app.post("/api/export")
 def export_analysis(req: ExportRequest) -> Response:
-    safe_name = "".join(c if c.isalnum() or c in ("_", "-") else "_" for c in req.title)[:48] or "InteractoTutor"
+    safe_name = "".join(c if c.isalnum() or c in ("_", "-") else "_" for c in req.title)[:48] or "ProtNexus"
     if req.format == "excel":
         content = build_excel_workbook(
             network_data=req.network,
@@ -357,6 +357,18 @@ def export_analysis(req: ExportRequest) -> Response:
             content=content,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": f'attachment; filename="{safe_name}.xlsx"'},
+        )
+    if req.format == "sif":
+        edges = req.raw_edges or (req.network.get("edges", []) if req.network else [])
+        sif_lines = [
+            f"{e['source']}\t{e.get('dominant_evidence', 'pp')}\t{e['target']}"
+            for e in edges
+            if float(e.get("score", 0.0)) >= req.min_score
+        ]
+        return Response(
+            content=("\n".join(sif_lines) + "\n").encode("utf-8"),
+            media_type="text/plain; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}.sif"'},
         )
     if req.format == "python":
         edges = req.raw_edges or (req.network.get("edges", []) if req.network else [])

@@ -1,3 +1,3 @@
-"""InteractoTutor AI - Bilingual PIP/PPI & 3D Structural Interface Platform."""
+"""ProtNexus AI - Bilingual Protein-Protein Interaction & 3D Structural Intelligence Platform."""
 
 __version__ = "1.0.0"

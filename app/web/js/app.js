@@ -1,8 +1,8 @@
-/* InteractoTutor AI — Interactive Bilingual PIP/PPI + 3D Structural Workbench */
+/* ProtNexus AI — Light Editorial Scientific Studio (ES/EN) */
 
 const state = {
-  lang: localStorage.getItem("it_lang") || "es",
-  level: localStorage.getItem("it_level") || "intermediate",
+  lang: localStorage.getItem("pn_lang") || "es",
+  level: localStorage.getItem("pn_level") || "student", // Defaults to beginner-friendly!
   activeTab: "network",
   datasetTitle: "",
   tutorials: [],
@@ -26,10 +26,10 @@ const state = {
   viewer3d: null,
   chatHistory: [],
   aiSettings: {
-    provider: localStorage.getItem("it_ai_provider") || "heuristic",
-    apiKey: localStorage.getItem("it_ai_key") || "",
-    model: localStorage.getItem("it_ai_model") || "",
-    ollamaUrl: localStorage.getItem("it_ai_ollama") || "http://localhost:11434",
+    provider: localStorage.getItem("pn_ai_provider") || "heuristic",
+    apiKey: localStorage.getItem("pn_ai_key") || "",
+    model: localStorage.getItem("pn_ai_model") || "",
+    ollamaUrl: localStorage.getItem("pn_ai_ollama") || "http://localhost:11434",
   },
 };
 
@@ -49,10 +49,17 @@ function showToast(msg) {
 
 function setLanguage(lang) {
   state.lang = lang === "en" ? "en" : "es";
-  localStorage.setItem("it_lang", state.lang);
+  localStorage.setItem("pn_lang", state.lang);
   document.documentElement.lang = state.lang;
-  document.getElementById("btnLangEs").classList.toggle("active", state.lang === "es");
-  document.getElementById("btnLangEn").classList.toggle("active", state.lang === "en");
+
+  ["btnLangEs", "wLangEs"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("active", state.lang === "es");
+  });
+  ["btnLangEn", "wLangEn"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("active", state.lang === "en");
+  });
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const k = el.getAttribute("data-i18n");
@@ -61,10 +68,14 @@ function setLanguage(lang) {
 
   document.getElementById("proteinInput").placeholder = t("proteinsPlaceholder");
   document.getElementById("chatInput").placeholder = t("chatPlaceholder");
+  const cySearch = document.getElementById("cySearchInput");
+  if (cySearch) cySearch.placeholder = t("cySearchPlaceholder");
 
   renderSpeciesSelect();
+  renderTopicPresets();
   renderTutorialList();
   renderGuidedBanner();
+  renderGlossary();
   if (state.network) {
     renderTopologyCharts();
     renderEnrichment();
@@ -72,15 +83,29 @@ function setLanguage(lang) {
     if (state.knockoutResult) renderKnockoutCharts();
   }
   if (state.pdbPayload) renderPdbPlots();
+  updateAutoInsight();
   updateLiveContextPill();
   renderQuickPrompts(defaultQuickPrompts());
 }
 
-/* ---------- Initialization ---------- */
+function setLevel(lvl) {
+  state.level = lvl;
+  localStorage.setItem("pn_level", lvl);
+  document.getElementById("lvlStudent").classList.toggle("active", lvl === "student");
+  document.getElementById("lvlIntermediate").classList.toggle("active", lvl === "intermediate");
+  document.getElementById("lvlResearcher").classList.toggle("active", lvl === "researcher");
+}
+
+/* ---------- Initialization & Modals ---------- */
 
 async function initApp() {
-  document.getElementById("levelSelect").value = state.level;
+  setLevel(state.level);
   updateAiBadge();
+
+  document.addEventListener("click", (e) => {
+    const dd = document.getElementById("exportDropdown");
+    if (dd && !dd.contains(e.target)) dd.classList.remove("open");
+  });
 
   const metaResp = await fetch("/api/metadata");
   const meta = await metaResp.json();
@@ -88,9 +113,82 @@ async function initApp() {
   state.tutorials = meta.tutorials || [];
 
   setLanguage(state.lang);
-  appendAiMessage(t("welcomeMsg"));
-  await loadTutorial("p53_apoptosis");
+  appendAiMessage(t("welcomeChat"));
+  await loadTutorial("p53_apoptosis", false);
   await loadDemoPdb(false);
+
+  if (!localStorage.getItem("pn_seen_welcome")) {
+    openWelcomeModal();
+  }
+}
+
+function toggleExportMenu(evt) {
+  evt.stopPropagation();
+  document.getElementById("exportDropdown").classList.toggle("open");
+}
+
+function openWelcomeModal() {
+  document.getElementById("welcomeModal").classList.add("open");
+}
+
+function closeWelcomeModal() {
+  localStorage.setItem("pn_seen_welcome", "1");
+  document.getElementById("welcomeModal").classList.remove("open");
+}
+
+async function startBeginnerJourney() {
+  closeWelcomeModal();
+  setLevel("student");
+  await loadTutorial("p53_apoptosis", true);
+  explainActiveChart();
+}
+
+function startDiseaseExplore() {
+  closeWelcomeModal();
+  document.getElementById("proteinInput").focus();
+  showToast(state.lang === "es" ? "Elige un tema en 1 clic o escribe tus genes a la izquierda" : "Pick a 1-click topic or type your genes on the left");
+}
+
+async function start3DJourney() {
+  closeWelcomeModal();
+  setLevel("student");
+  await loadTutorial("pd1_pdl1_immune", true);
+  switchTab("structure3d");
+  explainActiveChart();
+}
+
+function openGlossaryModal() {
+  renderGlossary();
+  document.getElementById("glossaryModal").classList.add("open");
+}
+
+function closeGlossaryModal() {
+  document.getElementById("glossaryModal").classList.remove("open");
+}
+
+function renderGlossary() {
+  const grid = document.getElementById("glossaryGrid");
+  if (!grid) return;
+  const items = (window.I18N[state.lang] && window.I18N[state.lang].glossaryItems) || [];
+  grid.innerHTML = items
+    .map((it) => `<div class="glossary-item"><div class="glossary-term">${it.term}</div><div class="glossary-desc">${it.desc}</div></div>`)
+    .join("");
+}
+
+function renderTopicPresets() {
+  const box = document.getElementById("topicPresetsBox");
+  if (!box || !window.TOPIC_PRESETS) return;
+  box.innerHTML = "";
+  window.TOPIC_PRESETS.forEach((p) => {
+    const btn = document.createElement("button");
+    btn.className = "preset-chip";
+    btn.textContent = p[state.lang] || p.en;
+    btn.onclick = () => {
+      document.getElementById("proteinInput").value = p.genes;
+      fetchFromString();
+    };
+    box.appendChild(btn);
+  });
 }
 
 function renderSpeciesSelect() {
@@ -109,13 +207,14 @@ function renderSpeciesSelect() {
 function renderTutorialList() {
   const box = document.getElementById("tutorialList");
   box.innerHTML = "";
+  const icons = { p53_apoptosis: "🛡️", egfr_cancer: "🎯", pd1_pdl1_immune: "🧬" };
   state.tutorials.forEach((tut) => {
     const div = document.createElement("div");
     div.className = "tutorial-item" + (state.activeTutorial && state.activeTutorial.id === tut.id ? " active" : "");
     const title = state.lang === "es" ? tut.title_es : tut.title_en;
     const sub = state.lang === "es" ? tut.subtitle_es : tut.subtitle_en;
-    div.innerHTML = `<div class="tutorial-name">${title}</div><div class="tutorial-sub">${sub}</div>`;
-    div.onclick = () => loadTutorial(tut.id);
+    div.innerHTML = `<div class="tutorial-name">${icons[tut.id] || "🔬"} ${title}</div><div class="tutorial-sub">${sub}</div>`;
+    div.onclick = () => loadTutorial(tut.id, true);
     box.appendChild(div);
   });
 }
@@ -148,9 +247,70 @@ function renderGuidedBanner() {
   });
 }
 
+/* ---------- Live Automatic 10-Second Plain-Language Insight ---------- */
+
+function updateAutoInsight() {
+  const el = document.getElementById("autoInsightText");
+  if (!el) return;
+  const es = state.lang === "es";
+
+  if (state.activeTab === "structure3d" && state.pdbPayload && state.pdbPayload.analysis) {
+    const an = state.pdbPayload.analysis;
+    const hs = an.hotspots && an.hotspots[0];
+    const tc = an.stats.type_counts || {};
+    if (hs) {
+      el.innerHTML = es
+        ? `💡 <strong>Lectura rápida:</strong> Las cadenas <b>${an.chain_a}</b> y <b>${an.chain_b}</b> se unen mediante <b>${an.stats.total_contacts} contactos</b> (${tc.salt_bridge || 0} puentes salinos tipo imán y ${tc.hydrogen_bond || 0} enlaces H). El anclaje más fuerte es <b>${hs.res_id}</b>.`
+        : `💡 <strong>Quick read:</strong> Chains <b>${an.chain_a}</b> and <b>${an.chain_b}</b> lock via <b>${an.stats.total_contacts} contacts</b> (${tc.salt_bridge || 0} strong salt-bridge magnets & ${tc.hydrogen_bond || 0} H-bonds). Top anchor residue: <b>${hs.res_id}</b>.`;
+      return;
+    }
+  }
+
+  if (!state.network || !state.network.stats) return;
+  const s = state.network.stats;
+  const topHub = state.network.top_hubs && state.network.top_hubs[0];
+  const topBot = state.network.top_bottlenecks && state.network.top_bottlenecks[0];
+
+  if (state.activeTab === "enrichment" && state.enrichment && state.enrichment.length) {
+    const topPath = state.enrichment[0];
+    const pname = es ? topPath.description_es : topPath.description_en;
+    el.innerHTML = es
+      ? `💡 <strong>Lectura rápida:</strong> Tu grupo de proteínas participa principalmente en <b>${pname}</b> (${topPath.gene_count} proteínas involucradas, evidencia estadística muy alta).`
+      : `💡 <strong>Quick read:</strong> These proteins primarily drive <b>${pname}</b> (${topPath.gene_count} proteins involved, very strong statistical confidence).`;
+    return;
+  }
+
+  if (state.activeTab === "knockout") {
+    if (state.knockoutResult) {
+      const ko = state.knockoutResult;
+      el.innerHTML = es
+        ? `💡 <strong>Resultado virtual:</strong> Al apagar <b>${ko.targets.join(", ")}</b>, la comunicación de la red cae un <b>${ko.delta.efficiency_drop_pct}%</b> y se rompen <b>${ko.delta.edges_lost}</b> conexiones (impacto <b>${ko.severity.toUpperCase()}</b>).`
+        : `💡 <strong>Simulation result:</strong> Turning off <b>${ko.targets.join(", ")}</b> reduces network communication by <b>${ko.delta.efficiency_drop_pct}%</b> and breaks <b>${ko.delta.edges_lost}</b> links (<b>${ko.severity.toUpperCase()}</b> impact).`;
+    } else if (topHub) {
+      el.innerHTML = es
+        ? `💡 <strong>Prueba interactiva:</strong> Pulsa <b>Probar apagando la proteína líder</b> para ver qué le ocurre a la célula si bloqueamos a <b>${topHub.id}</b>.`
+        : `💡 <strong>Try it:</strong> Click <b>Test turning off the top leader</b> to watch what happens if we block <b>${topHub.id}</b>.`;
+    }
+    return;
+  }
+
+  if (state.activeTab === "topology" && topHub && topBot) {
+    el.innerHTML = es
+      ? `💡 <strong>Quién manda aquí:</strong> <b>${topHub.id}</b> lidera en conexiones (${topHub.degree} enlaces) y <b>${topBot.id}</b> actúa como puente maestro entre equipos celulares.`
+      : `💡 <strong>Key players:</strong> <b>${topHub.id}</b> leads in direct links (${topHub.degree} connections) while <b>${topBot.id}</b> serves as the main bridge between cellular teams.`;
+    return;
+  }
+
+  if (topHub) {
+    el.innerHTML = es
+      ? `💡 <strong>Lectura rápida:</strong> Este mapa reúne <b>${s.node_count} proteínas</b> en <b>${(state.network.communities || []).length} equipos</b>. La proteína más central es <b>${topHub.id}</b> (${topHub.degree} conexiones). Haz clic en cualquier círculo para explorarlo.`
+      : `💡 <strong>Quick read:</strong> This map connects <b>${s.node_count} proteins</b> across <b>${(state.network.communities || []).length} teams</b>. The most central leader is <b>${topHub.id}</b> (${topHub.degree} links). Click any circle to explore it.`;
+  }
+}
+
 /* ---------- Data Loading ---------- */
 
-async function loadTutorial(tutorialId) {
+async function loadTutorial(tutorialId, notify = true) {
   const minScore = parseFloat(document.getElementById("minScoreRange").value || "0.4");
   const resp = await fetch(`/api/tutorials/${tutorialId}?min_score=${minScore}`);
   if (!resp.ok) return showToast("Error loading tutorial");
@@ -176,21 +336,23 @@ async function loadTutorial(tutorialId) {
     state.pdbPayload = data.structure;
     renderPdbAll();
   }
-  if (data.tutorial.recommended_tab) {
+  if (notify && data.tutorial.recommended_tab) {
     switchTab(data.tutorial.recommended_tab);
   }
-  showToast(state.lang === "es" ? `Cargado: ${data.tutorial.title_es}` : `Loaded: ${data.tutorial.title_en}`);
+  if (notify) {
+    showToast(state.lang === "es" ? `Cargado: ${data.tutorial.title_es}` : `Loaded: ${data.tutorial.title_en}`);
+  }
 }
 
 async function fetchFromString() {
   const raw = document.getElementById("proteinInput").value.trim();
-  if (!raw) return showToast(state.lang === "es" ? "Ingresa al menos una proteína" : "Enter at least one protein");
+  if (!raw) return showToast(state.lang === "es" ? "Escribe al menos una proteína o elige un tema" : "Type at least one protein or pick a topic");
   const proteins = raw.split(/[\s,;]+/).filter(Boolean);
   const species = parseInt(document.getElementById("speciesSelect").value || "9606", 10);
   const minScore = parseFloat(document.getElementById("minScoreRange").value || "0.4");
   const addNodes = parseInt(document.getElementById("addNodesInput").value || "5", 10);
 
-  showToast(state.lang === "es" ? "Consultando STRING DB y UniProt..." : "Querying STRING DB & UniProt...");
+  showToast(state.lang === "es" ? "Construyendo mapa desde STRING DB y UniProt..." : "Building map from STRING DB & UniProt...");
   try {
     const resp = await fetch("/api/ppi/string", {
       method: "POST",
@@ -214,7 +376,7 @@ async function fetchFromString() {
     renderGuidedBanner();
     setNetworkData(data.network);
     switchTab("network");
-    showToast(state.lang === "es" ? `Red STRING cargada (${data.network.stats.node_count} proteínas)` : `STRING network loaded (${data.network.stats.node_count} proteins)`);
+    showToast(state.lang === "es" ? `Mapa listo (${data.network.stats.node_count} proteínas)` : `Map ready (${data.network.stats.node_count} proteins)`);
   } catch (err) {
     showToast(String(err.message || err));
   }
@@ -246,7 +408,7 @@ async function uploadPpiFile(event) {
     renderGuidedBanner();
     setNetworkData(data.network);
     switchTab("network");
-    showToast(`${file.name} (${data.network.stats.node_count} nodes)`);
+    showToast(`${file.name} (${data.network.stats.node_count} proteins)`);
   } catch (err) {
     showToast(String(err.message || err));
   } finally {
@@ -254,7 +416,7 @@ async function uploadPpiFile(event) {
   }
 }
 
-/* ---------- Network Filters & Rendering ---------- */
+/* ---------- Network Filters & Light Editorial Cytoscape ---------- */
 
 function onScoreSlider(val) {
   document.getElementById("scoreValLabel").textContent = parseFloat(val).toFixed(2);
@@ -304,35 +466,80 @@ function setNetworkData(network) {
   renderTopologyCharts();
   renderEnrichment();
   renderKnockoutChips();
+  updateAutoInsight();
   updateLiveContextPill();
   renderQuickPrompts(defaultQuickPrompts());
 }
 
+function _heatColor(ratio) {
+  const r = Math.max(0, Math.min(1, ratio));
+  if (r < 0.33) return "#60a5fa";
+  if (r < 0.66) return "#0d9488";
+  if (r < 0.85) return "#f59e0b";
+  return "#e11d48";
+}
+
+function _roleColor(role) {
+  if (role === "hub_bottleneck") return "#e11d48";
+  if (role === "hub") return "#2563eb";
+  if (role === "bottleneck") return "#d97706";
+  return "#64748b";
+}
+
 function renderCytoscape() {
   if (!window.cytoscape || !state.network) return;
-  const nodes = state.network.nodes || [];
-  const edges = state.network.edges || [];
+  const hideIso = document.getElementById("cyHideIsolatedChk")?.checked;
+  const rawNodes = state.network.nodes || [];
+  const nodes = hideIso ? rawNodes.filter((n) => n.degree > 0) : rawNodes;
+  const keepIds = new Set(nodes.map((n) => n.id));
+  const edges = (state.network.edges || []).filter((e) => keepIds.has(e.source) && keepIds.has(e.target));
+
   const maxDeg = Math.max(1, ...nodes.map((n) => n.degree));
+  const maxBet = Math.max(0.001, ...nodes.map((n) => n.betweenness));
+  const maxCls = Math.max(0.001, ...nodes.map((n) => n.closeness));
+
+  const colorMode = document.getElementById("cyColorMode")?.value || "community";
+  const sizeMode = document.getElementById("cySizeMode")?.value || "degree";
+  const shapeMode = document.getElementById("cyShapeMode")?.value || "ellipse";
+  const showEdgeScores = document.getElementById("cyEdgeLabelsChk")?.checked || false;
 
   const elements = [
-    ...nodes.map((n) => ({
-      data: {
-        id: n.id,
-        label: n.id,
-        color: n.color,
-        size: 26 + (n.degree / maxDeg) * 30,
-        borderColor: n.role === "hub_bottleneck" ? "#f43f5e" : n.role === "bottleneck" ? "#fbbf24" : "#0f172a",
-        borderWidth: n.role === "hub_bottleneck" ? 3.5 : n.role === "bottleneck" ? 2.5 : 1.5,
-        nodeObj: n,
-      },
-    })),
+    ...nodes.map((n) => {
+      let col = n.color;
+      if (colorMode === "role") col = _roleColor(n.role);
+      else if (colorMode === "degree") col = _heatColor(n.degree / maxDeg);
+      else if (colorMode === "betweenness") col = _heatColor(n.betweenness / maxBet);
+
+      let sz = 30 + (n.degree / maxDeg) * 32;
+      if (sizeMode === "betweenness") sz = 28 + (n.betweenness / maxBet) * 36;
+      else if (sizeMode === "closeness") sz = 28 + (n.closeness / maxCls) * 30;
+      else if (sizeMode === "uniform") sz = 38;
+
+      const w = shapeMode === "round-rectangle" ? Math.max(66, sz * 1.65) : sz;
+      const h = shapeMode === "round-rectangle" ? Math.max(30, sz * 0.72) : sz;
+
+      return {
+        data: {
+          id: n.id,
+          label: n.id,
+          color: col,
+          width: w,
+          height: h,
+          shape: shapeMode,
+          borderColor: n.role === "hub_bottleneck" ? "#e11d48" : n.role === "bottleneck" ? "#d97706" : "#ffffff",
+          borderWidth: n.role === "hub_bottleneck" ? 4 : n.role === "bottleneck" ? 3 : 2.5,
+          nodeObj: n,
+        },
+      };
+    }),
     ...edges.map((e) => ({
       data: {
         id: e.id,
         source: e.source,
         target: e.target,
         score: e.score,
-        width: 1.2 + e.score * 3.4,
+        scoreLabel: showEdgeScores ? Number(e.score).toFixed(2) : "",
+        width: 1.4 + e.score * 3.0,
         edgeObj: e,
       },
     })),
@@ -347,16 +554,21 @@ function renderCytoscape() {
         selector: "node",
         style: {
           "background-color": "data(color)",
+          shape: "data(shape)",
           label: "data(label)",
-          width: "data(size)",
-          height: "data(size)",
-          color: "#f8fafc",
+          width: "data(width)",
+          height: "data(height)",
+          color: shapeMode === "round-rectangle" ? "#ffffff" : "#0f172a",
+          "font-family": "Plus Jakarta Sans, sans-serif",
           "font-size": "11px",
-          "font-weight": "700",
-          "text-valign": "center",
+          "font-weight": "800",
+          "text-valign": shapeMode === "round-rectangle" ? "center" : "bottom",
           "text-halign": "center",
-          "text-outline-width": 2,
-          "text-outline-color": "#0b1120",
+          "text-margin-y": shapeMode === "round-rectangle" ? 0 : 5,
+          "text-background-color": shapeMode === "round-rectangle" ? "transparent" : "rgba(255,255,255,0.9)",
+          "text-background-opacity": shapeMode === "round-rectangle" ? 0 : 1,
+          "text-background-padding": "2px",
+          "text-background-shape": "roundrectangle",
           "border-color": "data(borderColor)",
           "border-width": "data(borderWidth)",
         },
@@ -365,32 +577,34 @@ function renderCytoscape() {
         selector: "edge",
         style: {
           width: "data(width)",
-          "line-color": "rgba(148, 163, 184, 0.45)",
+          "line-color": "rgba(100, 116, 139, 0.36)",
           "curve-style": "bezier",
+          label: "data(scoreLabel)",
+          "font-size": "9.5px",
+          color: "#475569",
+          "text-background-color": "#ffffff",
+          "text-background-opacity": 0.85,
+          "text-background-padding": "2px",
         },
       },
       {
         selector: ".highlighted",
         style: {
-          "border-color": "#38bdf8",
+          "border-color": "#2563eb",
           "border-width": 4.5,
-          "line-color": "#38bdf8",
+          "line-color": "#2563eb",
           "z-index": 99,
         },
       },
       {
         selector: ".dimmed",
-        style: { opacity: 0.18 },
+        style: { opacity: 0.16 },
       },
     ],
     layout: getLayoutConfig(),
   });
 
-  state.cy.on("tap", "node", (evt) => {
-    const nd = evt.target.data("nodeObj");
-    selectNode(nd);
-  });
-
+  state.cy.on("tap", "node", (evt) => selectNode(evt.target.data("nodeObj")));
   state.cy.on("tap", "edge", (evt) => {
     const ed = evt.target.data("edgeObj");
     state.selectedEdge = ed;
@@ -398,7 +612,6 @@ function renderCytoscape() {
     renderEdgeInspector(ed);
     updateLiveContextPill();
   });
-
   state.cy.on("tap", (evt) => {
     if (evt.target === state.cy) {
       state.cy.elements().removeClass("highlighted dimmed");
@@ -411,19 +624,71 @@ function renderCytoscape() {
   });
 }
 
-function getLayoutConfig() {
-  const mode = document.getElementById("layoutSelect").value || "cose";
-  if (mode === "concentric") {
-    return {
-      name: "concentric",
-      animate: true,
-      concentric: (node) => (node.data("nodeObj") ? node.data("nodeObj").degree : 1),
-      levelWidth: () => 2,
-    };
+function updateCyVisualStyle() {
+  if (!state.network) return;
+  const positions = {};
+  if (state.cy) {
+    state.cy.nodes().forEach((n) => { positions[n.id()] = n.position(); });
   }
+  renderCytoscape();
+  if (state.cy && Object.keys(positions).length) {
+    state.cy.nodes().forEach((n) => { if (positions[n.id()]) n.position(positions[n.id()]); });
+    state.cy.fit(undefined, 32);
+  }
+}
+
+function onQuickLayoutChange(val) {
+  const adv = document.getElementById("layoutSelect");
+  if (adv) adv.value = val;
+  applyGraphLayout();
+}
+
+function cyZoom(factor) {
+  if (!state.cy) return;
+  state.cy.zoom({ level: state.cy.zoom() * factor, renderedPosition: { x: state.cy.width() / 2, y: state.cy.height() / 2 } });
+}
+
+function cyFit() {
+  if (state.cy) state.cy.fit(undefined, 32);
+}
+
+function searchCyNode(query) {
+  if (!state.cy || !state.network) return;
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    state.cy.elements().removeClass("highlighted dimmed");
+    return;
+  }
+  const match = (state.network.nodes || []).find((n) => n.id.toLowerCase().includes(q));
+  if (match) {
+    selectNode(match);
+    const el = state.cy.getElementById(match.id);
+    if (el.length) state.cy.animate({ center: { eles: el }, zoom: 1.45 }, { duration: 280 });
+  }
+}
+
+function selectFirstNeighbors() {
+  if (!state.cy || !state.selectedNode) {
+    showToast(state.lang === "es" ? "Haz clic en una proteína primero para seleccionar su 1er vecindario" : "Click a protein first to select its 1st neighbors");
+    return;
+  }
+  const el = state.cy.getElementById(state.selectedNode.id);
+  if (!el.length) return;
+  const hood = el.closedNeighborhood();
+  state.cy.elements().removeClass("highlighted dimmed").not(hood).addClass("dimmed");
+  hood.addClass("highlighted");
+  state.cy.fit(hood, 48);
+}
+
+function getLayoutConfig() {
+  const mode = document.getElementById("cyQuickLayout")?.value || document.getElementById("layoutSelect")?.value || "cose";
+  if (mode === "concentric") {
+    return { name: "concentric", animate: true, concentric: (node) => (node.data("nodeObj") ? node.data("nodeObj").degree : 1), levelWidth: () => 2 };
+  }
+  if (mode === "grid") return { name: "grid", animate: true };
   if (mode === "circle") return { name: "circle", animate: true };
   if (mode === "breadthfirst") return { name: "breadthfirst", animate: true, directed: false };
-  return { name: "cose", animate: true, nodeRepulsion: 9000, idealEdgeLength: 90 };
+  return { name: "cose", animate: true, nodeRepulsion: 10000, idealEdgeLength: 95 };
 }
 
 function applyGraphLayout() {
@@ -451,9 +716,9 @@ function renderNodeInspector(nd) {
   const desc = state.lang === "es" ? nd.description_es : nd.description_en;
   document.getElementById("nodeInspector").innerHTML = `
     <div style="flex:1;min-width:220px;">
-      <strong>${nd.id}</strong> <span class="badge badge-${nd.role}">${nd.role}</span>
-      <span style="color:var(--text-muted);font-size:11.5px;margin-left:6px;">Degree: <b>${nd.degree}</b> · Betweenness: <b>${nd.betweenness}</b> · Clustering: <b>${nd.clustering}</b></span>
-      <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">${desc || nd.family || ""}</div>
+      <strong style="font-size:13.5px;">${nd.id}</strong> <span class="badge badge-${nd.role}">${nd.role}</span>
+      <span style="color:var(--text-muted);font-size:11.5px;margin-left:6px;">Connections: <b>${nd.degree}</b> · Bridge (Betweenness): <b>${nd.betweenness}</b> · Cohesion: <b>${nd.clustering}</b></span>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">${desc || nd.family || ""}</div>
     </div>
     <div class="row-inline">
       <button class="btn btn-sm" onclick="isolateNodeNeighborhood('${nd.id}')">${t("btnIsolateNode")}</button>
@@ -467,7 +732,7 @@ function renderEdgeInspector(ed) {
   document.getElementById("nodeInspector").innerHTML = `
     <div>
       <strong>${ed.source} ↔ ${ed.target}</strong>
-      <span class="badge badge-hub" style="margin-left:6px;">Score ${ed.score}</span>
+      <span class="badge badge-hub" style="margin-left:6px;">Confidence ${ed.score}</span>
       <span style="color:var(--text-muted);font-size:11.5px;margin-left:6px;">Evidence: <b>${ed.dominant_evidence}</b></span>
     </div>
     <button class="btn btn-sm btn-primary" onclick="explainActiveChart()">${t("btnAskNode")}</button>
@@ -477,7 +742,7 @@ function renderEdgeInspector(ed) {
 async function isolateNodeNeighborhood(nodeId) {
   state.isolateNode = nodeId;
   await applyFilters();
-  showToast(state.lang === "es" ? `Subred aislada: ${nodeId}` : `Isolated subnetwork: ${nodeId}`);
+  showToast(state.lang === "es" ? `Mostrando vecinos de ${nodeId}` : `Showing neighbors of ${nodeId}`);
 }
 
 function highlightRole(role, topK = 5) {
@@ -495,10 +760,10 @@ function highlightRole(role, topK = 5) {
 
 function saveNetworkPng() {
   if (!state.cy) return;
-  const png64 = state.cy.png({ bg: "#0b1120", scale: 2, full: true });
+  const png64 = state.cy.png({ bg: "#ffffff", scale: 2, full: true });
   const a = document.createElement("a");
   a.href = png64;
-  a.download = "InteractoTutor_PPI_Network.png";
+  a.download = "ProtNexus_PPI_Map.png";
   a.click();
 }
 
@@ -509,10 +774,8 @@ function renderPathSelectors() {
   f.innerHTML = "";
   to.innerHTML = "";
   nodes.forEach((n, i) => {
-    const o1 = new Option(n.id, n.id);
-    const o2 = new Option(n.id, n.id);
-    f.add(o1);
-    to.add(o2);
+    f.add(new Option(n.id, n.id));
+    to.add(new Option(n.id, n.id));
     if (i === 0) f.value = n.id;
     if (i === Math.min(nodes.length - 1, 4)) to.value = n.id;
   });
@@ -543,45 +806,48 @@ async function runShortestPath() {
         .removeClass("dimmed").addClass("highlighted");
     }
   }
-  showToast(`Path (${res.hops} hops): ${res.path.join(" → ")}`);
+  showToast(`Route (${res.hops} steps): ${res.path.join(" → ")}`);
 }
 
-/* ---------- Topology Plots ---------- */
+/* ---------- Light Editorial Plotly Charts ---------- */
+
+const LIGHT_PLOTLY_LAYOUT = {
+  paper_bgcolor: "#ffffff",
+  plot_bgcolor: "#fafbfd",
+  font: { family: "Plus Jakarta Sans, sans-serif", color: "#334155", size: 11.5 },
+};
 
 function renderTopologyCharts() {
   if (!window.Plotly || !state.network) return;
   const nodes = state.network.nodes || [];
   const th = state.network.thresholds || { hub_degree: 2, bottleneck_betweenness: 0.05 };
 
-  // 1. Hubs vs Bottlenecks Scatter
-  const scatterTrace = {
-    x: nodes.map((n) => n.degree),
-    y: nodes.map((n) => n.betweenness),
-    text: nodes.map((n) => n.id),
-    mode: "markers+text",
-    textposition: "top center",
-    textfont: { color: "#e2e8f0", size: 10 },
-    marker: {
-      size: nodes.map((n) => 10 + n.degree * 1.4),
-      color: nodes.map((n) => n.color),
-      line: { width: 1.5, color: "#0b1120" },
-    },
-    hovertemplate: "<b>%{text}</b><br>Degree: %{x}<br>Betweenness: %{y:.4f}<extra></extra>",
-  };
-
   Plotly.newPlot(
     "plotHubsScatter",
-    [scatterTrace],
+    [
+      {
+        x: nodes.map((n) => n.degree),
+        y: nodes.map((n) => n.betweenness),
+        text: nodes.map((n) => n.id),
+        mode: "markers+text",
+        textposition: "top center",
+        textfont: { color: "#0f172a", size: 10.5 },
+        marker: {
+          size: nodes.map((n) => 11 + n.degree * 1.4),
+          color: nodes.map((n) => n.color),
+          line: { width: 1.5, color: "#ffffff" },
+        },
+        hovertemplate: "<b>%{text}</b><br>Degree: %{x}<br>Betweenness: %{y:.4f}<extra></extra>",
+      },
+    ],
     {
-      paper_bgcolor: "transparent",
-      plot_bgcolor: "#0f172a",
-      font: { color: "#cbd5e1", size: 11 },
-      margin: { t: 18, r: 16, b: 42, l: 48 },
-      xaxis: { title: "Degree (Hubs →)", gridcolor: "#1e293b" },
-      yaxis: { title: "Betweenness (Bottlenecks ↑)", gridcolor: "#1e293b" },
+      ...LIGHT_PLOTLY_LAYOUT,
+      margin: { t: 16, r: 16, b: 44, l: 50 },
+      xaxis: { title: state.lang === "es" ? "Conexiones (Hubs →)" : "Connections / Degree (Hubs →)", gridcolor: "#e2e8f0", zerolinecolor: "#cbd5e1" },
+      yaxis: { title: state.lang === "es" ? "Puente / Betweenness ↑" : "Bridge / Betweenness ↑", gridcolor: "#e2e8f0", zerolinecolor: "#cbd5e1" },
       shapes: [
-        { type: "line", x0: th.hub_degree, x1: th.hub_degree, y0: 0, y1: 1, yref: "paper", line: { color: "#38bdf8", dash: "dot", width: 1.5 } },
-        { type: "line", x0: 0, x1: 1, xref: "paper", y0: th.bottleneck_betweenness, y1: th.bottleneck_betweenness, line: { color: "#fbbf24", dash: "dot", width: 1.5 } },
+        { type: "line", x0: th.hub_degree, x1: th.hub_degree, y0: 0, y1: 1, yref: "paper", line: { color: "#2563eb", dash: "dot", width: 1.5 } },
+        { type: "line", x0: 0, x1: 1, xref: "paper", y0: th.bottleneck_betweenness, y1: th.bottleneck_betweenness, line: { color: "#d97706", dash: "dot", width: 1.5 } },
       ],
     },
     { responsive: true, displaylogo: false }
@@ -589,8 +855,7 @@ function renderTopologyCharts() {
 
   document.getElementById("plotHubsScatter").on("plotly_click", (evt) => {
     if (evt.points && evt.points[0]) {
-      const pid = evt.points[0].text;
-      const nd = nodes.find((x) => x.id === pid);
+      const nd = nodes.find((x) => x.id === evt.points[0].text);
       if (nd) {
         state.selectedNode = nd;
         updateLiveContextPill();
@@ -600,7 +865,6 @@ function renderTopologyCharts() {
     }
   });
 
-  // 2. Degree Distribution
   const dist = state.network.degree_distribution || [];
   Plotly.newPlot(
     "plotDegreeDist",
@@ -609,21 +873,18 @@ function renderTopologyCharts() {
         x: dist.map((d) => d.degree),
         y: dist.map((d) => d.count),
         type: "bar",
-        marker: { color: "#38bdf8", opacity: 0.85 },
+        marker: { color: "#2563eb", opacity: 0.85, line: { color: "#1d4ed8", width: 1 } },
       },
     ],
     {
-      paper_bgcolor: "transparent",
-      plot_bgcolor: "#0f172a",
-      font: { color: "#cbd5e1", size: 11 },
-      margin: { t: 18, r: 16, b: 42, l: 44 },
-      xaxis: { title: "Degree (k)", gridcolor: "#1e293b" },
-      yaxis: { title: state.lang === "es" ? "Número de proteínas" : "Protein count", gridcolor: "#1e293b" },
+      ...LIGHT_PLOTLY_LAYOUT,
+      margin: { t: 16, r: 16, b: 44, l: 46 },
+      xaxis: { title: state.lang === "es" ? "Número de conexiones (Grado)" : "Number of connections (Degree)", gridcolor: "#e2e8f0" },
+      yaxis: { title: state.lang === "es" ? "Cantidad de proteínas" : "Protein count", gridcolor: "#e2e8f0" },
     },
     { responsive: true, displaylogo: false }
   );
 
-  // 3. Centrality Table
   const tbody = document.getElementById("centralityTableBody");
   tbody.innerHTML = "";
   nodes.forEach((n) => {
@@ -637,10 +898,7 @@ function renderTopologyCharts() {
       <td>${n.clustering}</td>
       <td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${n.color};margin-right:4px;"></span>C${n.community}</td>
     `;
-    tr.onclick = () => {
-      selectNode(n);
-      switchTab("network");
-    };
+    tr.onclick = () => { selectNode(n); switchTab("network"); };
     tbody.appendChild(tr);
   });
 }
@@ -661,7 +919,7 @@ function renderEnrichment() {
   if (!terms.length) {
     if (window.Plotly) {
       Plotly.purge("plotEnrichment");
-      document.getElementById("plotEnrichment").innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-muted);">${state.lang === "es" ? "Sin términos de enriquecimiento en esta categoría." : "No enrichment terms in this category."}</div>`;
+      document.getElementById("plotEnrichment").innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-muted);">${state.lang === "es" ? "Sin rutas biológicas en esta categoría." : "No biological pathways in this category."}</div>`;
     }
     return;
   }
@@ -683,23 +941,22 @@ function renderEnrichment() {
           y: labels,
           mode: "markers",
           marker: {
-            size: counts.map((c) => Math.max(10, Math.min(34, 8 + c * 1.9))),
+            size: counts.map((c) => Math.max(11, Math.min(34, 8 + c * 1.9))),
             color: negLogFdr,
-            colorscale: "Viridis",
+            colorscale: [[0, "#93c5fd"], [0.5, "#2563eb"], [1, "#0d9488"]],
             showscale: true,
             colorbar: { title: "-log10(FDR)", thickness: 12 },
+            line: { color: "#ffffff", width: 1.5 },
           },
           hovertemplate: "<b>%{y}</b><br>-log10(FDR): %{x}<br>Genes: %{customdata}<extra></extra>",
           customdata: top.map((x) => `${x.gene_count} (${(x.genes || []).slice(0, 6).join(", ")})`),
         },
       ],
       {
-        paper_bgcolor: "transparent",
-        plot_bgcolor: "#0f172a",
-        font: { color: "#cbd5e1", size: 11 },
-        margin: { t: 16, r: 30, b: 42, l: 255 },
-        xaxis: { title: "-log10(FDR)", gridcolor: "#1e293b" },
-        yaxis: { automargin: true, gridcolor: "#1e293b" },
+        ...LIGHT_PLOTLY_LAYOUT,
+        margin: { t: 16, r: 30, b: 44, l: 255 },
+        xaxis: { title: state.lang === "es" ? "Fuerza estadística (-log10 FDR)" : "Statistical strength (-log10 FDR)", gridcolor: "#e2e8f0" },
+        yaxis: { automargin: true, gridcolor: "#e2e8f0" },
       },
       { responsive: true, displaylogo: false }
     );
@@ -724,8 +981,7 @@ function renderEnrichment() {
 function renderKnockoutChips() {
   const pool = document.getElementById("knockoutChipPool");
   pool.innerHTML = "";
-  const nodes = (state.network && state.network.nodes) || [];
-  nodes.forEach((n) => {
+  ((state.network && state.network.nodes) || []).forEach((n) => {
     const chip = document.createElement("button");
     chip.className = "node-chip" + (state.knockoutSelection.has(n.id) ? " selected" : "");
     chip.textContent = `${n.id} (${n.degree})`;
@@ -752,26 +1008,18 @@ async function knockoutTopHub() {
 
 async function executeKnockout() {
   const targets = Array.from(state.knockoutSelection);
-  if (!targets.length) {
-    showToast(state.lang === "es" ? "Selecciona al menos una proteína para eliminar" : "Select at least one protein to knock out");
-    return;
-  }
+  if (!targets.length) return showToast(state.lang === "es" ? "Elige al menos una proteína para apagar" : "Pick at least one protein to turn off");
   const minScore = parseFloat(document.getElementById("minScoreRange").value || "0.4");
   const evidence = document.getElementById("evidenceSelect").value || "all";
 
   const resp = await fetch("/api/ppi/knockout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      edges: state.rawEdges,
-      node_meta: state.nodeMeta,
-      targets,
-      min_score: minScore,
-      evidence_filter: evidence,
-    }),
+    body: JSON.stringify({ edges: state.rawEdges, node_meta: state.nodeMeta, targets, min_score: minScore, evidence_filter: evidence }),
   });
   state.knockoutResult = await resp.json();
   renderKnockoutCharts();
+  updateAutoInsight();
   updateLiveContextPill();
   renderQuickPrompts(defaultQuickPrompts());
 }
@@ -786,40 +1034,21 @@ function renderKnockoutCharts() {
 
   if (window.Plotly) {
     const metrics = state.lang === "es"
-      ? ["Eficiencia Global", "Fracción Componente Gigante", "Clustering Medio"]
-      : ["Global Efficiency", "Giant Component Fraction", "Avg Clustering"];
+      ? ["Comunicación Global", "Red Unida (%)", "Cohesión Local"]
+      : ["Global Communication", "Connected Core (%)", "Local Cohesion"];
     Plotly.newPlot(
       "plotKnockoutCompare",
       [
-        {
-          name: state.lang === "es" ? "Antes (Red intacta)" : "Before (Wild-type)",
-          x: metrics,
-          y: [ko.before.global_efficiency, ko.before.giant_component_fraction, ko.before.avg_clustering],
-          type: "bar",
-          marker: { color: "#38bdf8" },
-        },
-        {
-          name: `Knockout (${ko.targets.join(", ")})`,
-          x: metrics,
-          y: [ko.after.global_efficiency, ko.after.giant_component_fraction, ko.after.avg_clustering],
-          type: "bar",
-          marker: { color: "#f43f5e" },
-        },
+        { name: state.lang === "es" ? "Antes (Normal)" : "Before (Intact)", x: metrics, y: [ko.before.global_efficiency, ko.before.giant_component_fraction, ko.before.avg_clustering], type: "bar", marker: { color: "#2563eb" } },
+        { name: `Sin ${ko.targets.join(", ")}`, x: metrics, y: [ko.after.global_efficiency, ko.after.giant_component_fraction, ko.after.avg_clustering], type: "bar", marker: { color: "#e11d48" } },
       ],
-      {
-        barmode: "group",
-        paper_bgcolor: "transparent",
-        plot_bgcolor: "#0f172a",
-        font: { color: "#cbd5e1", size: 11 },
-        margin: { t: 24, r: 16, b: 40, l: 46 },
-        yaxis: { range: [0, 1.05], gridcolor: "#1e293b" },
-      },
+      { ...LIGHT_PLOTLY_LAYOUT, barmode: "group", margin: { t: 22, r: 16, b: 42, l: 48 }, yaxis: { range: [0, 1.05], gridcolor: "#e2e8f0" } },
       { responsive: true, displaylogo: false }
     );
   }
 }
 
-/* ---------- 3D PDB Structural Interface ---------- */
+/* ---------- 3D PDB Structural Interface (Light Studio) ---------- */
 
 async function loadDemoPdb(switchToTab = true) {
   const resp = await fetch("/api/pdb/analyze", {
@@ -853,7 +1082,6 @@ async function loadPdbById() {
     state.selectedContact = null;
     renderPdbAll();
     switchTab("structure3d");
-    showToast(`PDB ${data.pdb_id} analyzed`);
   } catch (err) {
     showToast(String(err.message || err));
   }
@@ -931,6 +1159,7 @@ function renderPdbAll() {
 
   render3DViewer();
   renderPdbPlots();
+  updateAutoInsight();
   updateLiveContextPill();
   renderQuickPrompts(defaultQuickPrompts());
 }
@@ -939,27 +1168,26 @@ function render3DViewer() {
   if (!window.$3Dmol || !state.pdbPayload) return;
   const el = document.getElementById("viewer3d");
   el.innerHTML = "";
-  const viewer = $3Dmol.createViewer(el, { backgroundColor: "#0a101f" });
+  const viewer = $3Dmol.createViewer(el, { backgroundColor: "#f8fafc" });
   const an = state.pdbPayload.analysis;
 
   viewer.addModel(state.pdbPayload.pdb_text, "pdb");
-  viewer.setStyle({}, { cartoon: { color: "#475569", opacity: 0.45 } });
-  viewer.setStyle({ chain: an.chain_a }, { cartoon: { color: "#38bdf8" } });
-  viewer.setStyle({ chain: an.chain_b }, { cartoon: { color: "#a78bfa" } });
+  viewer.setStyle({}, { cartoon: { color: "#94a3b8", opacity: 0.45 } });
+  viewer.setStyle({ chain: an.chain_a }, { cartoon: { color: "#2563eb" } });
+  viewer.setStyle({ chain: an.chain_b }, { cartoon: { color: "#0d9488" } });
 
   if (an.interface_resseqs.chain_a.length) {
-    viewer.addStyle({ chain: an.chain_a, resi: an.interface_resseqs.chain_a }, { stick: { colorscheme: "cyanCarbon", radius: 0.16 } });
+    viewer.addStyle({ chain: an.chain_a, resi: an.interface_resseqs.chain_a }, { stick: { colorscheme: "blueCarbon", radius: 0.16 } });
   }
   if (an.interface_resseqs.chain_b.length) {
-    viewer.addStyle({ chain: an.chain_b, resi: an.interface_resseqs.chain_b }, { stick: { colorscheme: "magentaCarbon", radius: 0.16 } });
+    viewer.addStyle({ chain: an.chain_b, resi: an.interface_resseqs.chain_b }, { stick: { colorscheme: "greenCarbon", radius: 0.16 } });
   }
 
-  // Draw dashed cylinders for key interface contacts
   (an.contacts || []).slice(0, 40).forEach((c) => {
     viewer.addCylinder({
       start: { x: c.coord_a[0], y: c.coord_a[1], z: c.coord_a[2] },
       end: { x: c.coord_b[0], y: c.coord_b[1], z: c.coord_b[2] },
-      radius: c.type === "salt_bridge" ? 0.14 : 0.09,
+      radius: c.type === "salt_bridge" ? 0.15 : 0.09,
       dashed: true,
       color: c.color,
     });
@@ -975,7 +1203,6 @@ function renderPdbPlots() {
   const an = state.pdbPayload.analysis;
   const contacts = an.contacts || [];
 
-  // 2D Contact Map
   if (window.Plotly) {
     const byType = {};
     contacts.forEach((c) => {
@@ -990,11 +1217,7 @@ function renderPdbPlots() {
       text: list.map((c) => `${c.res_a} ↔ ${c.res_b} (${c.distance} Å)`),
       customdata: list,
       mode: "markers",
-      marker: {
-        size: itype === "salt_bridge" ? 13 : itype === "pi_stacking" ? 12 : 10,
-        color: list[0].color,
-        line: { width: 1, color: "#0b1120" },
-      },
+      marker: { size: itype === "salt_bridge" ? 13 : 11, color: list[0].color, line: { width: 1.5, color: "#ffffff" } },
       hovertemplate: "<b>%{text}</b><br>Type: " + itype + "<extra></extra>",
     }));
 
@@ -1002,13 +1225,11 @@ function renderPdbPlots() {
       "plotContactMap",
       traces,
       {
-        paper_bgcolor: "transparent",
-        plot_bgcolor: "#0f172a",
-        font: { color: "#cbd5e1", size: 11 },
-        margin: { t: 18, r: 16, b: 42, l: 50 },
-        xaxis: { title: `Chain ${an.chain_a} Residue #`, gridcolor: "#1e293b" },
-        yaxis: { title: `Chain ${an.chain_b} Residue #`, gridcolor: "#1e293b" },
-        legend: { orientation: "h", y: 1.12 },
+        ...LIGHT_PLOTLY_LAYOUT,
+        margin: { t: 24, r: 16, b: 44, l: 52 },
+        xaxis: { title: `Chain ${an.chain_a} Residue #`, gridcolor: "#e2e8f0" },
+        yaxis: { title: `Chain ${an.chain_b} Residue #`, gridcolor: "#e2e8f0" },
+        legend: { orientation: "h", y: 1.13 },
       },
       { responsive: true, displaylogo: false }
     );
@@ -1023,7 +1244,6 @@ function renderPdbPlots() {
     });
   }
 
-  // Hotspots table
   const tbody = document.getElementById("hotspotsTableBody");
   tbody.innerHTML = "";
   (an.hotspots || []).forEach((h) => {
@@ -1039,11 +1259,7 @@ function renderPdbPlots() {
     `;
     tr.onclick = () => {
       const c = contacts.find((x) => x.res_a === h.res_id || x.res_b === h.res_id);
-      if (c) {
-        state.selectedContact = c;
-        updateLiveContextPill();
-        explainActiveChart();
-      }
+      if (c) { state.selectedContact = c; updateLiveContextPill(); explainActiveChart(); }
     };
     tbody.appendChild(tr);
   });
@@ -1061,12 +1277,10 @@ function switchTab(tabId) {
     if (tabId === "topology") renderTopologyCharts();
     if (tabId === "enrichment") renderEnrichment();
     if (tabId === "knockout" && state.knockoutResult) renderKnockoutCharts();
-    if (tabId === "structure3d" && state.pdbPayload) {
-      render3DViewer();
-      renderPdbPlots();
-    }
+    if (tabId === "structure3d" && state.pdbPayload) { render3DViewer(); renderPdbPlots(); }
   }, 50);
 
+  updateAutoInsight();
   updateLiveContextPill();
   renderQuickPrompts(defaultQuickPrompts());
 }
@@ -1095,21 +1309,10 @@ function buildLiveContextSnapshot() {
     selected_edge: state.selectedEdge,
     enrichment_top: (state.enrichment || []).slice(0, 6),
     knockout: state.knockoutResult
-      ? {
-          targets: state.knockoutResult.targets,
-          severity: state.knockoutResult.severity,
-          delta: state.knockoutResult.delta,
-        }
+      ? { targets: state.knockoutResult.targets, severity: state.knockoutResult.severity, delta: state.knockoutResult.delta }
       : null,
     structure: st
-      ? {
-          pdb_id: state.pdbPayload.pdb_id,
-          chain_a: st.chain_a,
-          chain_b: st.chain_b,
-          cutoff: st.cutoff,
-          stats: st.stats,
-          hotspots: (st.hotspots || []).slice(0, 6),
-        }
+      ? { pdb_id: state.pdbPayload.pdb_id, chain_a: st.chain_a, chain_b: st.chain_b, cutoff: st.cutoff, stats: st.stats, hotspots: (st.hotspots || []).slice(0, 6) }
       : null,
     selected_contact: state.selectedContact,
   };
@@ -1117,8 +1320,8 @@ function buildLiveContextSnapshot() {
 
 function updateLiveContextPill() {
   const tabNames = {
-    es: { network: "Red PPI", topology: "Topología", enrichment: "Enriquecimiento GO/KEGG", knockout: "Knockout In Silico", structure3d: "Interfaz 3D" },
-    en: { network: "PPI Network", topology: "Topology", enrichment: "GO/KEGG Enrichment", knockout: "In Silico Knockout", structure3d: "3D Interface" },
+    es: { network: "Mapa de Proteínas", topology: "Topología", enrichment: "Funciones Biológicas", knockout: "Knockout", structure3d: "Encaje 3D" },
+    en: { network: "Protein Map", topology: "Topology", enrichment: "Biological Roles", knockout: "Knockout", structure3d: "3D Docking" },
   };
   let detail = tabNames[state.lang][state.activeTab] || state.activeTab;
   if (state.activeTab === "structure3d" && state.selectedContact) {
@@ -1131,11 +1334,6 @@ function updateLiveContextPill() {
   document.getElementById("liveContextPill").textContent = `${t("watchingPrefix")}: ${detail}`;
 }
 
-function onLevelChange() {
-  state.level = document.getElementById("levelSelect").value;
-  localStorage.setItem("it_level", state.level);
-}
-
 function defaultQuickPrompts() {
   if (state.lang === "es") {
     if (state.selectedNode) {
@@ -1143,18 +1341,18 @@ function defaultQuickPrompts() {
       return [`¿Por qué ${id} es clave?`, `Haz knockout de ${id}`, `Aísla la vecindad de ${id}`];
     }
     if (state.activeTab === "structure3d") return ["Explícame esta interfaz 3D", "Muestra solo puentes salinos", "¿Qué son los hotspots?"];
-    if (state.activeTab === "enrichment") return ["Cómo leer el Dotplot", "¿Qué significa FDR?", "Siguiente análisis"];
-    if (state.activeTab === "topology") return ["Hubs vs. Bottlenecks", "¿Es scale-free?", "Resalta los 3 hubs"];
-    return ["Explícame este gráfico", "Filtra score > 0.9", "Resalta los bottlenecks", "Sugiéreme el siguiente análisis"];
+    if (state.activeTab === "enrichment") return ["Cómo leer este gráfico", "¿Qué significa FDR?", "Siguiente paso"];
+    if (state.activeTab === "topology") return ["Líderes vs. Puentes", "¿Es scale-free?", "Resalta los 3 hubs"];
+    return ["Explícame este gráfico", "Filtra score > 0.9", "Resalta los bottlenecks", "Sugiéreme qué analizar ahora"];
   }
   if (state.selectedNode) {
     const id = state.selectedNode.id;
     return [`Why is ${id} key?`, `Simulate knockout of ${id}`, `Isolate ${id} neighborhood`];
   }
   if (state.activeTab === "structure3d") return ["Explain this 3D interface", "Show only salt bridges", "What are hotspots?"];
-  if (state.activeTab === "enrichment") return ["How to read Dotplot", "What does FDR mean?", "Suggest next analysis"];
-  if (state.activeTab === "topology") return ["Hubs vs. Bottlenecks", "Is it scale-free?", "Highlight top 3 hubs"];
-  return ["Explain this chart", "Filter score > 0.9", "Highlight bottlenecks", "Suggest next analysis"];
+  if (state.activeTab === "enrichment") return ["How to read this chart", "What does FDR mean?", "Suggest next step"];
+  if (state.activeTab === "topology") return ["Leaders vs. Bridges", "Is it scale-free?", "Highlight top 3 hubs"];
+  return ["Explain this chart", "Filter score > 0.9", "Highlight bottlenecks", "Suggest my next analysis"];
 }
 
 function renderQuickPrompts(prompts) {
@@ -1164,10 +1362,7 @@ function renderQuickPrompts(prompts) {
     const btn = document.createElement("button");
     btn.className = "quick-chip";
     btn.textContent = p;
-    btn.onclick = () => {
-      document.getElementById("chatInput").value = p;
-      sendChatMessage();
-    };
+    btn.onclick = () => { document.getElementById("chatInput").value = p; sendChatMessage(); };
     box.appendChild(btn);
   });
 }
@@ -1212,7 +1407,6 @@ function appendAiMessage(text, actions = []) {
     });
     div.appendChild(wrap);
   }
-
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }
@@ -1248,7 +1442,7 @@ async function runCopilotAction(act) {
 
 async function explainActiveChart() {
   const ctx = buildLiveContextSnapshot();
-  const label = state.lang === "es" ? "Explícame este gráfico" : "Explain this chart";
+  const label = state.lang === "es" ? "Explícame lo que veo" : "Explain what I see";
   appendUserMessage(label);
   const resp = await fetch("/api/tutor/chat", {
     method: "POST",
@@ -1278,14 +1472,13 @@ async function sendChatMessage(evt) {
   appendUserMessage(msg);
   state.chatHistory.push({ role: "user", content: msg });
 
-  const ctx = buildLiveContextSnapshot();
   const resp = await fetch("/api/tutor/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       message: msg,
       mode: "chat",
-      context: ctx,
+      context: buildLiveContextSnapshot(),
       provider: state.aiSettings.provider,
       api_key: state.aiSettings.apiKey || null,
       model: state.aiSettings.model || null,
@@ -1298,18 +1491,16 @@ async function sendChatMessage(evt) {
   appendAiMessage(data.reply, data.actions || []);
   if (data.quick_prompts) renderQuickPrompts(data.quick_prompts);
 
-  // Auto-execute unambiguous direct Copilot commands smoothly
   if (data.actions && data.actions.length === 1) {
     await runCopilotAction(data.actions[0]);
   }
 }
 
 async function requestSocraticQuiz() {
-  const ctx = buildLiveContextSnapshot();
   const resp = await fetch("/api/tutor/quiz", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ context: ctx }),
+    body: JSON.stringify({ context: buildLiveContextSnapshot() }),
   });
   const q = await resp.json();
 
@@ -1321,7 +1512,7 @@ async function requestSocraticQuiz() {
   const optsDiv = document.createElement("div");
   optsDiv.className = "quiz-options";
   const feedback = document.createElement("div");
-  feedback.style.marginTop = "6px";
+  feedback.style.marginTop = "7px";
   feedback.style.fontSize = "12px";
 
   (q.options || []).forEach((opt) => {
@@ -1333,7 +1524,7 @@ async function requestSocraticQuiz() {
       b.classList.add(opt.correct ? "correct" : "wrong");
       const prefix = opt.correct
         ? (state.lang === "es" ? "✅ ¡Correcto! " : "✅ Correct! ")
-        : (state.lang === "es" ? "❌ No exactamente. " : "❌ Not quite. ");
+        : (state.lang === "es" ? "❌ Casi... " : "❌ Almost... ");
       feedback.innerHTML = renderSimpleMarkdown(prefix + q.explanation);
     };
     optsDiv.appendChild(b);
@@ -1365,31 +1556,27 @@ function saveAiSettings() {
   state.aiSettings.model = document.getElementById("aiModelInput").value.trim();
   state.aiSettings.ollamaUrl = document.getElementById("aiOllamaInput").value.trim() || "http://localhost:11434";
 
-  localStorage.setItem("it_ai_provider", state.aiSettings.provider);
-  localStorage.setItem("it_ai_key", state.aiSettings.apiKey);
-  localStorage.setItem("it_ai_model", state.aiSettings.model);
-  localStorage.setItem("it_ai_ollama", state.aiSettings.ollamaUrl);
+  localStorage.setItem("pn_ai_provider", state.aiSettings.provider);
+  localStorage.setItem("pn_ai_key", state.aiSettings.apiKey);
+  localStorage.setItem("pn_ai_model", state.aiSettings.model);
+  localStorage.setItem("pn_ai_ollama", state.aiSettings.ollamaUrl);
 
   updateAiBadge();
   closeAiModal();
-  showToast(state.lang === "es" ? "Configuración de IA guardada" : "AI settings saved");
+  showToast(state.lang === "es" ? "Motor de IA actualizado" : "AI engine updated");
 }
 
 function updateAiBadge() {
-  const labels = {
-    heuristic: "Offline Bio Tutor",
-    gemini: "Google Gemini",
-    openai: "OpenAI",
-    ollama: "Ollama Local",
-  };
-  document.getElementById("aiProviderBadge").textContent = labels[state.aiSettings.provider] || "Offline Bio Tutor";
+  const labels = { heuristic: "Bio Tutor Offline", gemini: "Google Gemini", openai: "OpenAI", ollama: "Ollama Local" };
+  document.getElementById("aiProviderBadge").textContent = labels[state.aiSettings.provider] || "Bio Tutor Offline";
 }
 
 /* ---------- Exports ---------- */
 
 async function exportFile(format) {
+  document.getElementById("exportDropdown").classList.remove("open");
   const payload = {
-    title: state.datasetTitle || "InteractoTutor_Analysis",
+    title: state.datasetTitle || "ProtNexus_Analysis",
     language: state.lang,
     format,
     min_score: parseFloat(document.getElementById("minScoreRange").value || "0.4"),
@@ -1406,11 +1593,11 @@ async function exportFile(format) {
   });
   if (!resp.ok) return showToast("Export failed");
   const blob = await resp.blob();
-  const ext = format === "excel" ? "xlsx" : format === "python" ? "py" : "md";
+  const ext = format === "excel" ? "xlsx" : format === "python" ? "py" : format === "sif" ? "sif" : "md";
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `InteractoTutor_${state.lang}.${ext}`;
+  a.download = `ProtNexus_${state.lang}.${ext}`;
   a.click();
   URL.revokeObjectURL(url);
 }

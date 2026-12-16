@@ -20,14 +20,14 @@ EVIDENCE_CHANNELS = (
 )
 
 COMMUNITY_COLORS = [
-    "#38bdf8",  # cyan
-    "#a78bfa",  # violet
-    "#34d399",  # emerald
-    "#fb923c",  # orange
-    "#f472b6",  # pink
-    "#facc15",  # yellow
-    "#60a5fa",  # blue
-    "#2dd4bf",  # teal
+    "#2563eb",  # cobalt blue
+    "#0d9488",  # scientific teal
+    "#7c3aed",  # royal violet
+    "#ea580c",  # warm coral
+    "#db2777",  # magenta rose
+    "#d97706",  # deep amber
+    "#0284c7",  # ocean sky
+    "#059669",  # emerald
 ]
 
 

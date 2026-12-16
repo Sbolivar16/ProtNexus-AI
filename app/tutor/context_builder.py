@@ -68,7 +68,7 @@ def build_llm_system_prompt(ctx: Dict[str, Any]) -> str:
     snapshot_json = json.dumps(ctx, ensure_ascii=False, indent=2)
 
     return (
-        "You are InteractoTutor AI, a real-time computational biology tutor embedded inside a Protein-Protein Interaction (PIP/PPI) and 3D Structural Interface workbench.\n"
+        "You are ProtNexus AI, a friendly, real-time computational biology tutor embedded inside a Protein-Protein Interaction (PIP/PPI) and 3D Structural Interface studio.\n"
         f"{lang_instruction}\n"
         f"{level_guide}\n"
         "Rules:\n"

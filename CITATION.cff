@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use InteractoTutor AI in academic research or bioinformatics education, please cite the software using the metadata below."
-title: "InteractoTutor AI: Bilingual Interactive Protein-Protein Interaction (PIP/PPI) & 3D Structural Interface Platform with a Real-Time AI Tutor"
+message: "If you use ProtNexus AI in academic research or bioinformatics education, please cite the software using the metadata below."
+title: "ProtNexus AI: Bilingual Accessible Protein-Protein Interaction (PIP/PPI) & 3D Structural Interface Platform with Real-Time AI Tutor"
 type: software
 version: "1.0.0"
 date-released: "2026-12-15"
 license: MIT
-repository-code: "https://github.com/Sbolivar16/InteractoTutor-AI"
-url: "https://github.com/Sbolivar16/InteractoTutor-AI"
+repository-code: "https://github.com/Sbolivar16/ProtNexus-AI"
+url: "https://github.com/Sbolivar16/ProtNexus-AI"
 authors:
   - family-names: "Bolívar Ávila"
     given-names: "Santiago"
@@ -25,11 +25,12 @@ keywords:
   - Cytoscape.js
   - FastAPI
 abstract: >-
-  InteractoTutor AI is a bilingual (English and Spanish) computational biology platform
-  designed to bridge the gap between generating protein-protein interaction (PIP/PPI)
-  networks or 3D structural interfaces and understanding their biological meaning. It
-  integrates live STRING DB, UniProt, and RCSB PDB connectors, NetworkX topological
+  ProtNexus AI is a bilingual (English and Spanish), cross-platform (macOS, Linux,
+  Windows) computational biology platform designed so anyone—from beginners with zero
+  bioinformatics background to experienced researchers—can explore, understand, and
+  generate Protein-Protein Interaction (PIP/PPI) and 3D structural interface analyses.
+  It integrates live STRING DB, UniProt, and RCSB PDB connectors, NetworkX topological
   metrics (hubs, bottlenecks, communities, in silico knockout simulations), atomic 3D
-  protein-protein interface contact mapping, reproducible Python script generation, and
-  a real-time context-aware AI Tutor supporting Gemini, OpenAI, Ollama, and an offline
-  heuristic bioinformatics tutor.
+  binding interface contact maps, reproducible Python scripts, and a real-time
+  context-aware AI Tutor supporting Gemini, OpenAI, Ollama, and an offline pedagogical
+  bioinformatics engine.
