@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InteractoTutor AI — PIP / PPI & 3D Interface Platform</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://3dmol.org/build/3Dmol-min.js"></script>
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">IT</div>
+      <div>
+        <div class="brand-title">InteractoTutor AI</div>
+        <div class="brand-sub" data-i18n="brandSub">Plataforma Interactiva PIP / PPI + Interfaz 3D con Tutor IA</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" id="btnLangEs" onclick="setLanguage('es')">ES</button>
+        <button class="lang-btn" id="btnLangEn" onclick="setLanguage('en')">EN</button>
+      </div>
+      <button class="btn btn-sm" onclick="exportFile('markdown')" data-i18n="exportMd">Reporte .md</button>
+      <button class="btn btn-sm" onclick="exportFile('excel')" data-i18n="exportXlsx">Excel .xlsx</button>
+      <button class="btn btn-sm" onclick="exportFile('python')" data-i18n="exportPy">Script .py</button>
+      <button class="btn btn-primary btn-sm" onclick="openAiModal()" data-i18n="aiSettings">Configurar IA</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Panel Workbench -->
+  <div class="workspace">
+    <!-- LEFT PANEL: Controls & Data Input -->
+    <aside class="panel-left">
+      <!-- 1. Guided Tutorials -->
+      <section class="section-card">
+        <div class="section-title" data-i18n="secTutorials">1. Laboratorios Guiados</div>
+        <div id="tutorialList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </section>
+
+      <!-- 2. My Own Data -->
+      <section class="section-card">
+        <div class="section-title" data-i18n="secMyData">2. Mis Propios Datos (PPI)</div>
+        <div>
+          <label class="field-label" data-i18n="proteinsLabel">Lista de genes / proteínas (STRING DB)</label>
+          <textarea id="proteinInput" placeholder="Ej: TP53, MDM2, ATM, BAX, BCL2"></textarea>
+        </div>
+        <div class="row-inline">
+          <div style="flex:1">
+            <label class="field-label" data-i18n="speciesLabel">Especie</label>
+            <select id="speciesSelect"></select>
+          </div>
+          <div style="width:74px">
+            <label class="field-label" data-i18n="addPartnersLabel">Socios extra</label>
+            <input type="number" id="addNodesInput" value="5" min="0" max="25" />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="fetchFromString()" data-i18n="btnFetchString">Consultar STRING DB</button>
+        <div>
+          <label class="field-label" data-i18n="uploadLabel">O subir archivo (.csv, .tsv, .sif)</label>
+          <input type="file" id="ppiFileInput" accept=".csv,.tsv,.txt,.sif" onchange="uploadPpiFile(event)" />
+        </div>
+      </section>
+
+      <!-- 3. Real-Time Filters -->
+      <section class="section-card">
+        <div class="section-title" data-i18n="secFilters">3. Filtros en Tiempo Real</div>
+        <div>
+          <div class="row-inline" style="justify-content:space-between;">
+            <label class="field-label" data-i18n="minScoreLabel">Confianza mínima (Score)</label>
+            <span id="scoreValLabel" style="font-weight:700;color:var(--accent);font-size:12px;">0.40</span>
+          </div>
+          <input type="range" id="minScoreRange" min="0.15" max="0.98" step="0.01" value="0.40" oninput="onScoreSlider(this.value)" onchange="applyFilters()" />
+        </div>
+        <div>
+          <label class="field-label" data-i18n="evidenceLabel">Canal de evidencia</label>
+          <select id="evidenceSelect" onchange="applyFilters()">
+            <option value="all" data-i18n="evAll">Todas las evidencias</option>
+            <option value="experimental" data-i18n="evExperimental">Experimental</option>
+            <option value="database" data-i18n="evDatabase">Base de datos curada</option>
+            <option value="coexpression" data-i18n="evCoexpression">Coexpresión</option>
+            <option value="textmining" data-i18n="evTextmining">Minería de textos</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" data-i18n="layoutLabel">Diseño del grafo</label>
+          <select id="layoutSelect" onchange="applyGraphLayout()">
+            <option value="cose">Force-Directed (COSE)</option>
+            <option value="concentric">Concentric (Hubs Center)</option>
+            <option value="circle">Circle</option>
+            <option value="breadthfirst">Hierarchical</option>
+          </select>
+        </div>
+        <button class="btn btn-sm btn-block" onclick="resetAllFilters()" data-i18n="btnResetFilters">Restablecer filtros</button>
+      </section>
+
+      <!-- 4. 3D PDB Complex -->
+      <section class="section-card">
+        <div class="section-title" data-i18n="secPdb">4. Complejo Estructural 3D (PDB)</div>
+        <div>
+          <label class="field-label" data-i18n="pdbIdLabel">Código PDB (RCSB) o Demo</label>
+          <div class="row-inline">
+            <input type="text" id="pdbIdInput" placeholder="4ZQK / 1BRS" maxlength="10" />
+            <button class="btn btn-primary btn-sm" onclick="loadPdbById()" data-i18n="btnLoadPdb">Analizar PDB</button>
+          </div>
+        </div>
+        <button class="btn btn-emerald btn-sm btn-block" onclick="loadDemoPdb()" data-i18n="btnLoadDemo3d">Cargar Demo PD-1/PD-L1</button>
+        <div>
+          <label class="field-label" data-i18n="uploadPdbLabel">O subir archivo .pdb</label>
+          <input type="file" id="pdbFileInput" accept=".pdb,.ent" onchange="uploadPdbFile(event)" />
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER PANEL: Interactive Visualizations -->
+    <main class="panel-center">
+      <!-- Guided Learning Steps Strip -->
+      <div class="guided-banner" id="guidedBanner" style="display:none;">
+        <div id="guidedHintText" style="color:var(--text-main);"></div>
+        <div class="guided-steps-pills" id="guidedStepsPills"></div>
+      </div>
+
+      <!-- Global KPI Bar -->
+      <div class="kpi-strip">
+        <div class="kpi-box"><div class="kpi-label" data-i18n="kpiNodes">Proteínas</div><div class="kpi-value" id="kpiNodes">0</div></div>
+        <div class="kpi-box"><div class="kpi-label" data-i18n="kpiEdges">Interacciones</div><div class="kpi-value" id="kpiEdges">0</div></div>
+        <div class="kpi-box"><div class="kpi-label" data-i18n="kpiModules">Módulos</div><div class="kpi-value" id="kpiModules">0</div></div>
+        <div class="kpi-box"><div class="kpi-label" data-i18n="kpiEff">Eficiencia Global</div><div class="kpi-value" id="kpiEff">0.00</div></div>
+        <div class="kpi-box"><div class="kpi-label" data-i18n="kpiClust">Clustering Medio</div><div class="kpi-value" id="kpiClust">0.00</div></div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="tabs-bar">
+        <button class="tab-btn active" data-tab="network" onclick="switchTab('network')" data-i18n="tabNetwork">Red PPI</button>
+        <button class="tab-btn" data-tab="topology" onclick="switchTab('topology')" data-i18n="tabTopology">Topología</button>
+        <button class="tab-btn" data-tab="enrichment" onclick="switchTab('enrichment')" data-i18n="tabEnrichment">Enriquecimiento GO/KEGG</button>
+        <button class="tab-btn" data-tab="knockout" onclick="switchTab('knockout')" data-i18n="tabKnockout">Knockout In Silico</button>
+        <button class="tab-btn" data-tab="structure3d" onclick="switchTab('structure3d')" data-i18n="tabStructure3d">Interfaz 3D (PDB)</button>
+      </nav>
+
+      <!-- TAB 1: Interactive PPI Network -->
+      <section class="tab-content active" id="tab-network">
+        <div class="cy-toolbar">
+          <div class="row-inline">
+            <button class="btn btn-sm" onclick="highlightRole('hub', 5)" data-i18n="btnHighlightHubs">Resaltar Hubs</button>
+            <button class="btn btn-sm" onclick="highlightRole('bottleneck', 5)" data-i18n="btnHighlightBots">Resaltar Bottlenecks</button>
+            <button class="btn btn-sm" onclick="saveNetworkPng()" data-i18n="btnPng">Guardar PNG</button>
+          </div>
+          <div class="row-inline">
+            <select id="pathFromSelect" style="width:120px;"></select>
+            <select id="pathToSelect" style="width:120px;"></select>
+            <button class="btn btn-sm btn-emerald" onclick="runShortestPath()" data-i18n="btnFindPath">Ruta más corta</button>
+          </div>
+        </div>
+
+        <div class="cy-wrapper">
+          <div id="cy"></div>
+          <div class="legend-overlay" data-i18n="legendText">
+            Tamaño = Grado (Hubs) · Color = Módulo Funcional · Borde Rojo = Hub+Bottleneck · Grosor = Score
+          </div>
+        </div>
+
+        <div class="inspector-bar" id="nodeInspector">
+          <span style="color:var(--text-muted);" data-i18n="inspectorEmpty">Haz clic en cualquier proteína o enlace del grafo para inspeccionar sus métricas y enviarlo al Tutor IA.</span>
+        </div>
+      </section>
+
+      <!-- TAB 2: Topology -->
+      <section class="tab-content" id="tab-topology">
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-header" data-i18n="chartHubsTitle">Hubs vs. Bottlenecks (Degree vs. Betweenness)</div>
+            <div id="plotHubsScatter" class="plotly-box"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header" data-i18n="chartDistTitle">Distribución de Grado (Escala Scale-Free)</div>
+            <div id="plotDegreeDist" class="plotly-box"></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header" data-i18n="tableCentralityTitle">Tabla de Centralidad Topológica (clic para inspeccionar)</div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Protein</th>
+                  <th>Role</th>
+                  <th>Degree</th>
+                  <th>Betweenness</th>
+                  <th>Closeness</th>
+                  <th>Clustering</th>
+                  <th>Module</th>
+                </tr>
+              </thead>
+              <tbody id="centralityTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Functional Enrichment -->
+      <section class="tab-content" id="tab-enrichment">
+        <div class="row-inline" id="enrichmentFilters">
+          <button class="btn btn-sm btn-primary" onclick="filterEnrichment('ALL')" data-i18n="enrFilterAll">Todas</button>
+          <button class="btn btn-sm" onclick="filterEnrichment('KEGG')">KEGG</button>
+          <button class="btn btn-sm" onclick="filterEnrichment('GO:BP')">GO:BP</button>
+          <button class="btn btn-sm" onclick="filterEnrichment('Reactome')">Reactome</button>
+          <button class="btn btn-sm" onclick="filterEnrichment('GO:MF')">GO:MF</button>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header" data-i18n="chartEnrTitle">Dotplot de Enriquecimiento Funcional (GO / KEGG / Reactome)</div>
+          <div id="plotEnrichment" class="plotly-box" style="min-height:360px;"></div>
+        </div>
+        <div class="chart-card">
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Term</th>
+                  <th>Pathway</th>
+                  <th>Genes</th>
+                  <th>FDR</th>
+                </tr>
+              </thead>
+              <tbody id="enrichmentTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: In Silico Knockout -->
+      <section class="tab-content" id="tab-knockout">
+        <div class="chart-card">
+          <div class="chart-header" data-i18n="koTitle">Simulador de Knockout In Silico (Fragilidad de la Red)</div>
+          <p style="font-size:12px;color:var(--text-muted);" data-i18n="koHint">Selecciona una o más proteínas para eliminarlas virtualmente y observar el impacto topológico.</p>
+          <div class="chip-pool" id="knockoutChipPool"></div>
+          <div class="row-inline" style="margin-top:6px;">
+            <button class="btn btn-rose" onclick="executeKnockout()" data-i18n="btnRunKo">Ejecutar Knockout</button>
+            <button class="btn btn-sm" onclick="knockoutTopHub()" data-i18n="btnKoTopHub">Knockout al Hub Principal</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip" style="padding:0;grid-template-columns:repeat(4,1fr);" id="koKpiRow">
+          <div class="kpi-box"><div class="kpi-label" data-i18n="koEffDrop">Caída Eficiencia</div><div class="kpi-value" id="koEffDrop">—</div></div>
+          <div class="kpi-box"><div class="kpi-label" data-i18n="koEdgesLost">Enlaces Perdidos</div><div class="kpi-value" id="koEdgesLost">—</div></div>
+          <div class="kpi-box"><div class="kpi-label" data-i18n="koCompDelta">Nuevos Fragmentos</div><div class="kpi-value" id="koCompDelta">—</div></div>
+          <div class="kpi-box"><div class="kpi-label" data-i18n="koSeverity">Severidad</div><div class="kpi-value" id="koSeverity">—</div></div>
+        </div>
+
+        <div class="chart-card">
+          <div id="plotKnockoutCompare" class="plotly-box" style="min-height:280px;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: 3D Structural Interface -->
+      <section class="tab-content" id="tab-structure3d">
+        <div class="cy-toolbar">
+          <div class="row-inline">
+            <span style="font-size:12px;color:var(--text-muted);" data-i18n="pdbChainsLabel">Cadenas</span>
+            <select id="chainASelect" style="width:68px;" onchange="reanalyzePdb()"></select>
+            <span>↔</span>
+            <select id="chainBSelect" style="width:68px;" onchange="reanalyzePdb()"></select>
+            <span style="font-size:12px;color:var(--text-muted);" data-i18n="pdbCutoffLabel">Radio (Å)</span>
+            <input type="number" id="pdbCutoffInput" value="4.5" min="2.8" max="6.5" step="0.1" style="width:68px;" onchange="reanalyzePdb()" />
+          </div>
+          <div class="row-inline">
+            <button class="btn btn-sm btn-primary" onclick="filterPdbBonds('all')" data-i18n="pdbBondAll">Todos</button>
+            <button class="btn btn-sm" onclick="filterPdbBonds('salt_bridge')" data-i18n="pdbSalt">Puentes Salinos</button>
+            <button class="btn btn-sm" onclick="filterPdbBonds('hydrogen_bond')" data-i18n="pdbHbond">Puentes H</button>
+            <button class="btn btn-sm" onclick="filterPdbBonds('pi_stacking')" data-i18n="pdbPi">Apilamiento π</button>
+            <button class="btn btn-sm" onclick="filterPdbBonds('hydrophobic')" data-i18n="pdbHydro">Hidrofóbicos</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-header">
+              <span id="pdbTitleLabel" data-i18n="viewer3dTitle">Visor Molecular 3D</span>
+              <span id="pdbBsaBadge" class="badge badge-hub"></span>
+            </div>
+            <div id="viewer3d"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header" data-i18n="contactMapTitle">Mapa de Contactos 2D (clic en un punto para el Tutor IA)</div>
+            <div id="plotContactMap" class="plotly-box" style="min-height:340px;"></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header" data-i18n="hotspotsTitle">Ranking de Residuos Hotspot de la Interfaz</div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Residue</th>
+                  <th>Chain</th>
+                  <th>Contacts</th>
+                  <th>Hotspot Score</th>
+                  <th>Bond Types</th>
+                  <th>Partners</th>
+                </tr>
+              </thead>
+              <tbody id="hotspotsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT PANEL: Real-Time Context-Aware AI Tutor -->
+    <aside class="panel-right">
+      <div class="tutor-header">
+        <div class="tutor-title-row">
+          <strong style="font-size:13.5px;" data-i18n="tutorTitle">Tutor IA en Tiempo Real</strong>
+          <span class="tutor-badge" id="aiProviderBadge">Offline Bio Tutor</span>
+        </div>
+
+        <div class="context-pill" id="liveContextPill">Observando: Red PPI</div>
+
+        <select id="levelSelect" onchange="onLevelChange()">
+          <option value="student" data-i18n="levelStudent">Nivel: Estudiante</option>
+          <option value="intermediate" selected data-i18n="levelIntermediate">Nivel: Intermedio</option>
+          <option value="researcher" data-i18n="levelResearcher">Nivel: Investigador</option>
+        </select>
+
+        <div class="tutor-controls">
+          <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center;" onclick="explainActiveChart()" data-i18n="btnExplainChart">Explícame este gráfico</button>
+          <button class="btn btn-emerald btn-sm" onclick="requestSocraticQuiz()" data-i18n="btnQuiz">Reto Socrático</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <div class="quick-prompts" id="quickPrompts"></div>
+
+      <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
+        <input type="text" id="chatInput" placeholder="Pregunta sobre el gráfico o pide un análisis..." />
+        <button type="submit" class="btn btn-primary btn-sm" data-i18n="btnSend">Enviar</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div class="modal-backdrop" id="aiModal">
+    <div class="modal-card">
+      <h3 data-i18n="modalAiTitle">Configuración del Motor de IA</h3>
+      <div>
+        <label class="field-label" data-i18n="modalProviderLabel">Proveedor de IA</label>
+        <select id="aiProviderSelect">
+          <option value="heuristic">Offline Bioinformatics Tutor (Free / No Key)</option>
+          <option value="gemini">Google Gemini API</option>
+          <option value="openai">OpenAI API</option>
+          <option value="ollama">Ollama Local</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label" data-i18n="modalKeyLabel">API Key (se guarda solo en tu navegador)</label>
+        <input type="password" id="aiApiKeyInput" placeholder="AIza... / sk-..." />
+      </div>
+      <div>
+        <label class="field-label" data-i18n="modalModelLabel">Modelo (opcional)</label>
+        <input type="text" id="aiModelInput" placeholder="gemini-2.5-flash / gpt-4o-mini / llama3.1" />
+      </div>
+      <div>
+        <label class="field-label" data-i18n="modalOllamaLabel">URL de Ollama local</label>
+        <input type="text" id="aiOllamaInput" value="http://localhost:11434" />
+      </div>
+      <p style="font-size:11.5px;color:var(--text-muted);" data-i18n="modalNote">
+        Si eliges 'Tutor Bioinformático Offline' o no ingresas API Key, la plataforma funciona 100% completa usando nuestro motor pedagógico bioinformático local.
+      </p>
+      <div class="row-inline" style="justify-content:flex-end;">
+        <button class="btn" onclick="closeAiModal()" data-i18n="btnClose">Cerrar</button>
+        <button class="btn btn-primary" onclick="saveAiSettings()" data-i18n="btnSaveSettings">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/js/i18n.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use InteractoTutor AI in academic research or bioinformatics education, please cite the software using the metadata below."
+title: "InteractoTutor AI: Bilingual Interactive Protein-Protein Interaction (PIP/PPI) & 3D Structural Interface Platform with a Real-Time AI Tutor"
+type: software
+version: "1.0.0"
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/Sbolivar16/InteractoTutor-AI"
+url: "https://github.com/Sbolivar16/InteractoTutor-AI"
+authors:
+  - family-names: "Bolívar Ávila"
+    given-names: "Santiago"
+    orcid: "https://orcid.org/0000-0002-3772-7604"
+    email: "sbolivaravila16@gmail.com"
+    affiliation: "Master's Programme in Biotechnology, Universidad Libre, Puerto Colombia 080007, Colombia"
+keywords:
+  - protein-protein interactions
+  - PPI
+  - PIP
+  - bioinformatics education
+  - network biology
+  - structural biology
+  - PDB interface
+  - AI tutor
+  - Cytoscape.js
+  - FastAPI
+abstract: >-
+  InteractoTutor AI is a bilingual (English and Spanish) computational biology platform
+  designed to bridge the gap between generating protein-protein interaction (PIP/PPI)
+  networks or 3D structural interfaces and understanding their biological meaning. It
+  integrates live STRING DB, UniProt, and RCSB PDB connectors, NetworkX topological
+  metrics (hubs, bottlenecks, communities, in silico knockout simulations), atomic 3D
+  protein-protein interface contact mapping, reproducible Python script generation, and
+  a real-time context-aware AI Tutor supporting Gemini, OpenAI, Ollama, and an offline
+  heuristic bioinformatics tutor.
